@@ -205,6 +205,21 @@ SPEED = {
 }
 
 
+def test_what_an_update_of_the_engine_brought(reports, send):
+    before = {'engine': '0.0.9', 'driver': '512.800', 'sizes': SPEED['sizes']}
+    sizes = [{'lines': 1080, 'items': [{'level': '360/3', 'gpu_mean_ms': 8.1}]}]
+    assert send(packed({**SPEED, 'extent': 'whole', 'before': before, 'sizes': sizes}), path='/report?speed')[0] == 200
+    line = run(reports, 'speeds')[1].splitlines()[1]
+    assert 'whole' in line and '360/3 8.1' in line and '0.0.9: 360/3 10.3' in line
+
+
+def test_a_report_that_went_by_itself_says_so(reports, send):
+    send(packed(REPORT))
+    send(packed({**REPORT, 'about': 'crash', 'automatic': True}))
+    listed = run(reports, 'list')[1]
+    assert 'from crash, by itself' in listed and listed.count('by itself') == 1
+
+
 def test_speeds_lie_apart_from_the_reports(reports, send):
     send(packed(REPORT))
     for ms in (10.3, 9.1):
@@ -221,7 +236,11 @@ def test_speeds_lie_apart_from_the_reports(reports, send):
     assert len(run(reports, 'speeds')[1].splitlines()) == 2
 
 
-@pytest.mark.parametrize('more', [{'log': 'x'}, {'kind': 'report'}, {'sizes': None}, {'system': ['x']}], ids=str)
+@pytest.mark.parametrize(
+    'more',
+    [{'log': 'x'}, {'kind': 'report'}, {'sizes': None}, {'system': ['x']}, {'extent': 'x'}, {'before': {'log': 'x'}}],
+    ids=str,
+)
 def test_a_speed_has_nothing_else(reports, send, more):
     assert send(packed({**SPEED, **more}), path='/report?speed')[0] == 400
     assert list(reports.FOLDER.rglob('*.gz')) == []

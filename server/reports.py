@@ -35,7 +35,8 @@ ROOM = 1 << 30  # bytes of all reports
 AT_ONCE = 2  # reports that are unpacked, which takes memory
 # Of a speed: it has these, nothing else, and comes to /report?speed
 TEXTS = {'kind', 'platform', 'system', 'program', 'engine', 'model', 'device', 'driver'}
-SPEED = TEXTS | {'format', 'features', 'sizes', 'rates', 'settled', 'busy'}
+SPEED = TEXTS | {'format', 'features', 'sizes', 'rates', 'settled', 'busy', 'extent', 'before'}
+BEFORE = {'engine', 'driver', 'sizes'}  # of the engine and driver before these
 SPEED_PACKED, SPEED_PLAIN = 16 << 10, 128 << 10
 SPEEDS_PER_HOUR, SPEEDS_PER_DAY = 30, 5000
 SPEED_ROOM = 100 << 20
@@ -64,6 +65,9 @@ def unpacked(body, speed=False):
     if speed:
         right = report.keys() <= SPEED and report.get('kind') == 'speed' and isinstance(report.get('sizes'), list)
         right = right and all(isinstance(report.get(name, ''), str) for name in TEXTS)
+        before = report.get('before', {})
+        right = right and report.get('extent', 'whole') in ('whole', 'brief')
+        right = right and isinstance(before, dict) and before.keys() <= BEFORE
     else:
         right = isinstance(report.get('log'), str)
     if not right:
@@ -314,7 +318,11 @@ def show_list(arguments):
             plain(report.get('program') or '-', 24),
         ]
         said = plain(report.get('said') or '', 300)
-        lines = ['  '.join(first), f'  from {plain(report.get("about") or "-", 24)}' + (f': {said}' if said else '')]
+        by = ', by itself' if report.get('automatic') is True else ''
+        lines = [
+            '  '.join(first),
+            f'  from {plain(report.get("about") or "-", 24)}' + by + (f': {said}' if said else ''),
+        ]
         if videos := report.get('videos'):
             lines += video_lines(str(videos))
         if (
@@ -367,6 +375,7 @@ def show_speeds(arguments):
     rows = []
     for file in files(SPEEDS)[::-1][: arguments.count]:
         speed = read(file)
+        before = ', '.join(' '.join(pair) for pair in speeds(speed.get('before'), 1080))
         rows.append(
             [
                 time_of(file),
@@ -376,6 +385,8 @@ def show_speeds(arguments):
                 plain(speed.get('platform') or '-', 10),
                 plain(speed.get('engine') or '-', 12),
                 *(', '.join(' '.join(pair) for pair in speeds(speed, x)) or '-' for x in (1080, 1440, 2160)),
+                f'{plain(at(speed, "before", "engine") or "-", 12)}: {before}' if before else '-',
+                plain(speed.get('extent') or 'whole', 5),
                 'no' if speed.get('busy') is True or speed.get('settled') is False else 'yes',
                 file.name[:-8],
             ]
@@ -390,6 +401,8 @@ def show_speeds(arguments):
         '1080p, ms',
         '1440p, ms',
         '4K, ms',
+        'before, 1080p',
+        'test',
         'quiet',
         'number',
     ]
