@@ -2,7 +2,7 @@
 
 The engine on phones, its clock and its numbers: [docs/android.md](https://github.com/playeriv65/rife.cpp/blob/main/docs/android.md) of rife.cpp, which also has `bench/`.
 
-`app/tool/build_android.sh` builds the app ([plan.md](plan.md) says why it is made as it is): Android 12 and later, arm64, target API 36, signed with the debug key of the computer that builds it.
+`app/tool/build_android.sh` builds the app: Android 12 and later, arm64, target API 36, signed with the debug key of the computer that builds it.
 
 ```
 python tools/engine.py get program-android-arm64 program-linux-x64 npm source
@@ -26,6 +26,40 @@ libraries. So whoever passes the APK on
 - keeps mpv and FFmpeg as files of their own, which can be exchanged: replace them in the APK (`lib/arm64-v8a`), `zipalign`, sign it with a key of one's own and install it. Nothing in the app checks its signature;
 - gives the texts of the licenses with it: they are in the APK (`assets/program/licenses`), and the app shows them ("View licenses" in its "About");
 - offers the sources as they were compiled, with the patches and the script that builds them: `mpv-sources.tar.xz`, which `build_android.sh` makes, beside the APK in the release.
+
+## Why it is made as it is
+
+The same panel, actions and tests as on the desktop. What differs lies behind the ports of `app/lib/src/ports`.
+
+**The film has a surface of its own, below a transparent Flutter view.** The widgets leave a hole where the film is, so they draw on it as anywhere else; the way over `OnPicture` and mpv is only for the desktop.
+
+| | drawn by the GPU per frame, behind the network | Flutter, while only the film moves | HDR | pace |
+|---|---|---|---|---|
+| **surface of its own** | once, by mpv | rests | as it is: the surface has the colour space of the film | mpv's, and the surface asks the screen for 60 Hz |
+| texture in Flutter | twice: mpv into the texture, Flutter onto the screen | draws every frame of the film | lost, Flutter's surface is SDR with 8 bits | that of Flutter's frames |
+| platform view | once, as the first in the best case ([Hybrid Composition++](https://docs.flutter.dev/platform-integration/android/platform-views), experimental, API 34, Vulkan only); on other phones twice | rests, or shares the main thread | as the first | as the first |
+
+No frame crosses the CPU: the decoder's `AHardwareBuffer` goes to the network, its output to mpv's OpenGL (`players/mpv/patches/0003` of rife.cpp, as all of our mpv).
+
+**HDR10 and HLG reach the screen as they are** (below, "HDR"): for such a film mpv's OpenGL context makes a surface with 10 bits and the film's colour space (`players/mpv/patches/0005`), as
+[Media3](https://github.com/androidx/media/blob/release/libraries/common/src/main/java/androidx/media3/common/util/GlUtil.java) does for its effects. Decided 2026-12-27 between
+
+| | values | drawn by the GPU per frame | subtitles | what it needs |
+|---|---|---|---|---|
+| **OpenGL surface with the colour space of the film** | those of the film, dithered to 10 bits | once, as for SDR | mpv's, white at 203 cd/m² | 200 lines in mpv's Android context |
+| Vulkan swapchain with `vo=gpu-next` | the same | once | the same | libplacebo with Vulkan, and a new way for the decoder's buffers |
+| the network's buffers straight to the display (`ASurfaceTransaction`, as `bench/screen`) | those of the film | none | on a second surface | a video output of its own for mpv; also takes less power, for SDR too |
+
+**mpv runs in the process of the app**, because no other process can draw into its window; Dart starts it with FFI (`app/native/mpv_host.c`, 100 lines, which also hand over the surface when it comes and goes). They speak over mpv's JSON
+connection, a socket in the app's private folder, as on the desktop: `MpvPlayer`, its states and its tests are the same code. Calls of `mpv_command` would need a second translation of every command and event, for a few messages per second.
+
+**`rife` and FFmpeg stay programs.** Android lets an app start programs from the folder of its own libraries, so they are packed as `librife_program.so` and `libffmpeg.so`, and `ProcessRife` is that of the desktop: progress,
+cancelling by closed input, and a crash of a driver that does not take the app with it. The encoder is MediaCodec. While a file is worked on, a foreground service of the type for media processing holds the app, with the progress and "cancel" in its
+notification. Such a service may run [6 hours a day](https://developer.android.com/develop/background-work/services/fgs/timeout), counted anew whenever the app is opened.
+
+**Files** come from the system's picker, "Open with" and "Share" as `content://` addresses; the player needs no permission. mpv opens these addresses itself (FFmpeg's protocol `content`), and the permission is kept, so that the
+list of the last films works later. `rife` is another process and cannot open them: when a tool is used for the first time the app asks for the permission to read videos and passes on their paths. Android lets an app write new videos into the usual folders, so the
+result lies beside its source as on the desktop, and the gallery is told about it.
 
 ## HDR
 

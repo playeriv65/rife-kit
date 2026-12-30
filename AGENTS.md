@@ -8,7 +8,7 @@ The application around [rife.cpp](https://github.com/playeriv65/rife.cpp): new f
 | `web` | the browser extension and the scripts for Android's browser, on the engine's package for npm (`web/README.md`) |
 | `server` | `reports.py` receives the reports that people send: one file of Python's own library, with its units for systemd (docs/release.md) |
 | `tools` | `engine.py` fetches the engine, `package.py` and `player.py` put the packages together, `ci.sh` has the checks |
-| `docs` | why it is made as it is (`plan.md`), one file per system, releases, privacy |
+| `docs` | one file per system, releases, privacy |
 
 - **The engine comes from its releases**, named in `engine.json` with their hashes, and lies unpacked in `engine/`. No copy of its code comes in here, and nothing reads files of it that are not in its packages or in its source as released. For work on both: `python tools/engine.py use <checkout>` (docs/release.md).
 - What the command line can do is an action of `rife` and belongs into rife.cpp; what a person sees belongs here. A wrong picture, a slow level or a missing format is a fault of the engine.
