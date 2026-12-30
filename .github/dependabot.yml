@@ -1,0 +1,15 @@
+# Once a month one pull request with the newer actions and npm packages. By hand as before: rife.cpp (engine.json), Flutter
+version: 2
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+  - package-ecosystem: npm
+    directory: /web
+    patterns: ['*']
+    multi-ecosystem-group: monthly

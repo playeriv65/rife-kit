@@ -6,7 +6,7 @@ What **you**, the owner, have to do by hand is marked. Everything else is done b
 
 RIFE Kit has no code of the engine. `engine.json` names a release of [rife.cpp](https://github.com/playeriv65/rife.cpp) and the SHA-256 of every package that is used; `python tools/engine.py get` downloads them into `engine/`, which git does not hold.
 
-- A newer engine: `python tools/engine.py pin <tag>`, v<version> or a prerelease such as engine-20261230, the tests, a commit of `engine.json`. Read its notes first: the actions of `rife` ([cli.md](https://github.com/playeriv65/rife.cpp/blob/main/docs/cli.md)) and the entries of the package for npm are what we build on. The stand-in of the tests, `app/test/support/fake_rife.dart`, follows the actions.
+- A newer engine: `python tools/engine.py pin <tag>` (`v<version>`), the tests, a commit of `engine.json`. Read its notes first: the actions of `rife` ([cli.md](https://github.com/playeriv65/rife.cpp/blob/main/docs/cli.md)) and the entries of the package for npm are what we build on. The stand-in of the tests, `app/test/support/fake_rife.dart`, follows the actions.
 - An engine of one's own beside it, for work on both: `python tools/engine.py use ../rife.cpp`. It takes the source, what `cmake --build build` made there for this computer, and `web/package` (`npm run build && npm run package` in its `web`). For the app on Android: `android/program.sh .` there, and `use` with the
   archive that it writes. After a change there: the same command again. `get` brings the released engine back. GitHub always builds with `engine.json`, so nothing else gets into a release.
 

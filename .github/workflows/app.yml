@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache
         with:
           path: app/build/ffmpeg
@@ -38,7 +38,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++-mingw-w64-x86-64-posix libz-mingw-w64-dev meson nasm
           tool/build_ffmpeg.sh "$RUNNER_TEMP/ffmpeg" build/ffmpeg
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ffmpeg-windows
           path: app/build/ffmpeg
@@ -53,20 +53,20 @@ jobs:
         shell: bash -el {0} # with the environment
         working-directory: .
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 tools/engine.py get source
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache
         with:
           path: mpv
           key: mpv-windows-${{ hashFiles('engine/source/players/mpv/**', 'engine/source/include/rife.h') }}
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: mamba-org/setup-micromamba@v3
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
           environment-file: engine/source/players/mpv/environment.yml
       - if: steps.cache.outputs.cache-hit != 'true'
         run: engine/source/players/mpv/build_windows.sh "$RUNNER_TEMP/mpv" mpv
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mpv-windows-x64
           path: mpv
@@ -77,17 +77,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ffmpeg-windows
           path: app/build/ffmpeg
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mpv-windows-x64
           path: app/build/mpv
@@ -118,7 +118,7 @@ jobs:
           pip install -q pytest psutil pynput pillow
           export RIFE_PROGRAM="$(cygpath -w "$PWD/build/test/rife.exe")"
           pytest -q window_test/test_player.py --panel=build/window/RIFE-Kit.exe --shots=build/pages
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: pages-windows
@@ -129,7 +129,7 @@ jobs:
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
           mkdir build/windows/x64/runner/Release/tools && cp build/ffmpeg/* build/windows/x64/runner/Release/tools/
           cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/RIFE-Kit-$version-windows-x64.zip" . > /dev/null
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           path: RIFE-Kit-*.zip
@@ -140,8 +140,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -154,7 +154,7 @@ jobs:
           name=RIFE-Kit-$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)-linux-x64
           mv build/linux/x64/release/bundle "$name"
           tar czf "$GITHUB_WORKSPACE/$name.tar.gz" "$name"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: RIFE-Kit-*.tar.gz
           archive: false
