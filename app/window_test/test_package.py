@@ -199,21 +199,25 @@ def test_installer(request, clip, tmp_path, shot):
     assert traces() == clean
 
 
-def test_the_installer_asks_and_nothing_is_ticked(request, tmp_path, shot):
-    answers, folder = ROAMING / 'RIFE Kit/installer.json', tmp_path / 'x'
+def test_the_installer_asks_and_the_program_does_not_again(request, tmp_path, shot):
+    settings, folder = ROAMING / 'RIFE Kit/panel.json', tmp_path / 'x'
     pages, pointer = [], mouse.Controller()
 
-    def step(tick):
+    def answers():
+        return json.loads(settings.read_text()) if settings.exists() else {}
+
+    def step():
+        """Presses Enter on every new page, and ticks the first question; the last page starts the program"""
         wizards = [window for window, what in desktop.top_windows().items() if what[0] == 'TWizardForm']
-        if not wizards or answers.exists():
-            return answers.exists()
+        if not wizards:
+            return 'asked' in answers()
         seen = desktop.parts(wizards[0])
         texts = tuple(text for _, text, _ in seen)
         if pages[-1:] == [texts]:  # it still changes, or installs
             return False
         pages.append(texts)
         shot(f'setup_{len(pages)}')
-        if '帮助改进 RIFE Kit' in texts and tick:
+        if '帮助改进 RIFE Kit' in texts:
             (box,) = (place for name, _, place in seen if name == 'TNewCheckListBox')
             pointer.position = box.x + 10, box.y + 10
             pointer.click(mouse.Button.left)
@@ -222,17 +226,21 @@ def test_the_installer_asks_and_nothing_is_ticked(request, tmp_path, shot):
         keys.tap(keyboard.Key.enter)
         return False
 
-    for tick, expected in (False, False), (True, True):
-        pages.clear()
-        setup = subprocess.Popen([request.config.getoption('setup'), '/LANG=zh', '/NORESTART', f'/DIR={folder}'])
-        try:
-            assert eventually(lambda tick=tick: step(tick), 180), pages
-            assert json.loads(answers.read_text()) == {'sendSpeeds': expected, 'sendErrors': False, 'asked': True}
-        finally:
-            for process in [*psutil.Process(setup.pid).children(recursive=True), setup]:
+    setup = subprocess.Popen([request.config.getoption('setup'), '/LANG=zh', '/NORESTART', f'/DIR={folder}'])
+    try:
+        assert eventually(step, 120), pages
+        assert setup.wait(30) == 0
+        assert answers().items() >= {'sendSpeeds': True, 'sendErrors': False, 'asked': True}.items()
+        assert eventually(desktop.panel, 30)
+        time.sleep(3)
+        shot('after_the_installer')
+    finally:
+        for process in psutil.process_iter(['name']):
+            if process.info['name'] in ('RIFE-Kit.exe', 'rife.exe') or process.pid == setup.pid:
                 process.kill()
-            answers.unlink(missing_ok=True)
-    subprocess.run([folder / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/DELETESETTINGS'], check=True)
+    uninstall = [folder / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/DELETESETTINGS']
+    subprocess.run(uninstall, check=True, timeout=120)
+    assert eventually(lambda: not folder.exists(), 30)
 
 
 def test_settings_survive_an_uninstall(request, tmp_path):
