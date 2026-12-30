@@ -9,6 +9,17 @@ void main() {
   setUp(() => folder = Directory.systemTemp.createTempSync('rife_store'));
   tearDown(() => folder.deleteSync(recursive: true));
 
+  test('the answers from the installer go into the settings, once', () async {
+    final file = File('${folder.path}/panel.json'), left = File('${folder.path}/installer.json');
+    final store = FileStore(file, left: left);
+    await store.write({'smooth': true, 'sendSpeeds': true});
+    left.writeAsStringSync('{"sendSpeeds":false,"sendErrors":true,"asked":true}');
+    final all = {'smooth': true, 'sendSpeeds': false, 'sendErrors': true, 'asked': true};
+    expect(await store.read(), all);
+    await store.write(all..['sendErrors'] = false);
+    expect(await store.read(), all);
+  });
+
   test('whoever reads while the settings are written sees all of the old or all of the new ones', () async {
     final file = File('${folder.path}/panel.json');
     final store = FileStore(file);

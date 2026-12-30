@@ -1,0 +1,24 @@
+﻿Privacy
+
+RIFE Kit works on this computer. Videos, pictures and sound never leave it.
+
+What is sent, and only after you say yes
+
+- Speed test results: names of the GPU, its driver and the system, versions of RIFE Kit, engine and network, the times of the levels, the speed of memory and arithmetic, the features of the GPU, whether the computer was busy.
+- Error reports, when something fails, at most three a day: the kind of error, the log of the program, the GPU with its driver and features, the last speed test, the settings of the player, the versions of RIFE Kit and of the system.
+
+Names of files, paths, web addresses, titles and the name of the user are taken out before. There is no number for you or this computer.
+
+The next page asks for both. Nothing is ticked, and you can change it in the settings at any time. "See what is sent" there shows all of it.
+
+Where it goes
+
+To the server of the developer in Japan, over https, and to nobody else. Your network address is not kept with it. Everything is deleted after 180 days.
+
+Other connections
+
+- RIFE Kit looks once a day whether there is a newer engine, and downloads and tries it. This only downloads and sends nothing about you; the server and GitHub see your network address, as with every download. The switch "Update the engine automatically" in the settings ends it.
+- Models are downloaded when you ask for them.
+- A link that you open is fetched from its address, and the privacy policy of that site applies.
+
+All of it: https://github.com/playeriv65/rife-kit/blob/main/docs/code_signing.md#privacy

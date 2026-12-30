@@ -12,6 +12,7 @@ The engine is that of tools/engine.py. Prints a table of the packages with their
 
 import hashlib
 import io
+import json
 import re
 import shutil
 import sys
@@ -186,6 +187,9 @@ def kit(system, parts, assets, work):
     for file in program.iterdir():
         if file.is_file() and file.suffix not in ('.md', '.json') and file.name not in ('LICENSE', 'NOTICE'):
             shutil.copy(file, ours)
+    # By which the app knows whether an engine is newer (app/lib/src/desktop/engine_folder.dart)
+    listed = json.loads((program / 'files.json').read_text(encoding='utf-8'))
+    (ours / 'version').write_text(listed['version'] + '\n', encoding='utf-8', newline='\n')
     (ours / 'models').mkdir()
     shutil.copy(program / 'models' / MODEL, ours / 'models')
     for paper in ('README.md', 'README.zh.md'):

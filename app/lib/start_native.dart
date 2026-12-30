@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -12,7 +13,9 @@ import 'src/android/phone_web_pages.dart';
 import 'src/android/web_look_ups.dart';
 import 'src/desktop/comparison_folder.dart';
 import 'src/desktop/desktop_browsers.dart';
+import 'src/desktop/desktop_computer.dart';
 import 'src/desktop/desktop_files.dart';
+import 'src/desktop/engine_folder.dart';
 import 'src/desktop/file_log.dart';
 import 'src/desktop/file_store.dart';
 import 'src/desktop/folders.dart';
@@ -22,9 +25,11 @@ import 'src/desktop/mpv_host.dart';
 import 'src/desktop/mpv_library.dart';
 import 'src/desktop/mpv_player.dart';
 import 'src/desktop/native_window.dart';
+import 'src/desktop/newer_engines.dart';
 import 'src/desktop/process_rife.dart';
 import 'src/model/comparison.dart';
 import 'src/model/found_browser.dart';
+import 'src/state/engine_updates.dart';
 import 'src/state/log.dart';
 import 'src/state/logged_rife.dart';
 import 'src/state/preferences.dart';
@@ -48,6 +53,15 @@ const _stores = {
 const _address = String.fromEnvironment('REPORTS');
 final _reports = _address.isEmpty ? null : HttpReports(Uri.parse(_address));
 
+/// The public key of the list of newer engines, base64, given when the program is built (docs/release.md, "Updates of the engine"). Without one it looks for none.
+const _engineKey = String.fromEnvironment('ENGINE_KEY');
+const _engineLists = String.fromEnvironment(
+  'ENGINE_LISTS',
+  defaultValue:
+      'https://rifecpp.playeriv65.com/files/engines.json '
+      'https://raw.githubusercontent.com/playeriv65/rife.cpp/main/updates/engines.json',
+);
+
 String _system([String? model]) => [?model, Platform.operatingSystemVersion].join(', ').replaceAll('"', '');
 
 Log _log(Folders folders, String system, {bool endsHidden = false}) {
@@ -69,23 +83,36 @@ Future<Widget> _onDesktop(String? video) async {
   final log = _log(folders, system);
   if (Platform.isMacOS) LicenseRegistry.addLicense(() => licensesOf(folders));
   final window = NativeWindow(onEnding: log.end, pictureBelow: Platform.isMacOS);
+  final preferences = await Preferences.load(FileStore.of(folders));
+  final newer = Platform.isMacOS ? null : EngineFolder.find(folders, EngineUpdates.chosen(preferences));
+  final engine = newer ?? EngineFolder.shipped(folders);
+  if (!Platform.isMacOS) EngineFolder.tidy(folders, newer?.version);
+  void said(String line) => log.add('rife', line);
   return PanelApp(
     log: log,
     reports: _reports,
     platform: Platform.operatingSystem,
     system: system,
-    rife: LoggedRife(ProcessRife.of(folders, said: (line) => log.add('rife', line)), log),
+    rife: LoggedRife(ProcessRife.of(engine, said: said), log),
     files: DesktopFiles(),
     player: MpvPlayer(
-      Platform.isMacOS ? _mpvOnMac(folders) : MpvProcess(folders),
+      Platform.isMacOS ? _mpvOnMac(folders) : MpvProcess(folders, engine),
       folders,
       said: (line) => log.add('mpv', line),
     ),
     window: window,
-    preferences: await Preferences.load(FileStore.of(folders)),
+    preferences: preferences,
     video: video ?? (Platform.isMacOS ? await window.firstHanded() : null),
     handed: window.handed,
     menuBar: Platform.isMacOS,
+    computer: DesktopComputer.find(),
+    engines: switch (engine.version) {
+      final present? when _engineKey.isNotEmpty && !Platform.isMacOS && Platform.environment['RIFE_PROGRAM'] == null =>
+        NewerEngines(folders, present, base64.decode(_engineKey), [
+          for (final address in _engineLists.split(' ')) Uri.parse(address),
+        ], said: said),
+      _ => null,
+    },
     demo: _demo(folders),
     // The other methods have no engine for Metal
     comparisons: Platform.isMacOS ? null : ComparisonFolder(folders.comparisons),

@@ -10,14 +10,29 @@ import 'folders.dart';
 /// A JSON file.
 class FileStore implements Store {
   final File _file;
-  FileStore(this._file);
 
-  FileStore.of(Folders folders) : this(File(p.join(folders.settings, 'panel.json')));
+  /// Values that another program has left for the next start, which go into the others.
+  final File? _left;
+  FileStore(this._file, {this._left});
+
+  /// The settings, with the answers from the installer for Windows (windows/installer/rife_kit.iss).
+  FileStore.of(Folders folders)
+    : this(File(p.join(folders.settings, 'panel.json')), left: File(p.join(folders.settings, 'installer.json')));
 
   @override
   Future<Json> read() async {
+    final values = await _read(_file);
+    if (_left case final left? when left.existsSync()) {
+      values.addAll(await _read(left));
+      await write(values);
+      await left.delete();
+    }
+    return values;
+  }
+
+  static Future<Json> _read(File file) async {
     try {
-      return jsonDecode(await _file.readAsString()) as Json;
+      return jsonDecode(await file.readAsString()) as Json;
     } on PathNotFoundException {
       return {}; // the first start
     } on FormatException {

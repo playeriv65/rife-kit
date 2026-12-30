@@ -750,6 +750,9 @@ class L10nEn extends L10n {
   String get memory => 'Memory';
 
   @override
+  String get memoryOfComputer => 'Memory';
+
+  @override
   String get shared => ', shared';
 
   @override
@@ -1179,7 +1182,7 @@ class L10nEn extends L10n {
 
   @override
   String get tuningAbout =>
-      'Finds the fastest way for every layer of the network on this GPU. The picture stays the same, new frames come up to a few percent faster. Takes one to a few minutes; close games and videos first, and plug a laptop in.';
+      'Finds the fastest way for every layer of the network on this GPU. Differences in the picture are too small to see, and new frames come up to a few percent faster. Takes one to a few minutes; close games and videos first, and plug a laptop in.';
 
   @override
   String get tuningHint => 'Tune once: up to a few percent faster';
@@ -1225,6 +1228,9 @@ class L10nEn extends L10n {
 
   @override
   String get goOn => 'Continue';
+
+  @override
+  String get dontShowAgain => 'Don\'t show again';
 
   @override
   String get engineCheck => 'The check only downloads a list of versions and sends nothing about you.';

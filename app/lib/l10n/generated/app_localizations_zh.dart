@@ -738,6 +738,9 @@ class L10nZh extends L10n {
   String get memory => '显存';
 
   @override
+  String get memoryOfComputer => '内存';
+
+  @override
   String get shared => '，与内存共用';
 
   @override
@@ -1161,7 +1164,7 @@ class L10nZh extends L10n {
   String get tuning => 'GPU 调优';
 
   @override
-  String get tuningAbout => '为网络的每一层选择这块 GPU 上最快的算法。画面不变，补帧速度最多提高几个百分点。需要一到几分钟，请先关闭游戏和视频，笔记本请接通电源。';
+  String get tuningAbout => '为网络的每一层选择这块 GPU 上最快的算法。画面差异肉眼不可见，补帧速度最多提高几个百分点。需要一到几分钟，请先关闭游戏和视频，笔记本请接通电源。';
 
   @override
   String get tuningHint => '调优后，速度最多可提高几个百分点';
@@ -1206,6 +1209,9 @@ class L10nZh extends L10n {
 
   @override
   String get goOn => '继续';
+
+  @override
+  String get dontShowAgain => '不再提醒';
 
   @override
   String get engineCheck => '检查更新时仅下载版本列表，不发送个人信息。';

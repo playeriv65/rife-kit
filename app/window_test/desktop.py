@@ -70,6 +70,22 @@ if WINDOWS:
         user32.EnumWindows(call(look), 0)
         return found
 
+    def parts(window):
+        """What can be seen in a window of the system's own controls: (class, text, place)"""
+        found = []
+        call = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def look(part, _):
+            if user32.IsWindowVisible(part):
+                name, text = ctypes.create_unicode_buffer(256), ctypes.create_unicode_buffer(256)
+                user32.GetClassNameW(part, name, 256)
+                user32.GetWindowTextW(part, text, 256)
+                found.append((name.value, text.value, _box(part)))
+            return True
+
+        user32.EnumChildWindows(window, call(look), 0)
+        return found
+
     def panel():
         user32.FindWindowW.restype = wintypes.HWND
         return user32.FindWindowW('FLUTTER_RUNNER_WIN32_WINDOW', None)

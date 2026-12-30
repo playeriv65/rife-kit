@@ -6,7 +6,7 @@ enum SetupState { ready, setUp, update, unfinished, needs, impossible }
 
 /// What a player was set up with.
 class PlayerSetup {
-  final String level;
+  final String model, level;
 
   /// Whether every video gets new frames, or only after the key.
   final bool always;
@@ -15,7 +15,8 @@ class PlayerSetup {
   final String key, statusKey;
 
   PlayerSetup.fromJson(Json json)
-    : level = json['level']! as String,
+    : model = json['model']! as String,
+      level = json['level']! as String,
       always = json['start'] == 'always',
       key = json['key']! as String,
       statusKey = json['status_key']! as String;
@@ -29,6 +30,7 @@ class FoundPlayer {
   /// `mpv_lazy`, `mpv`, `potplayer` ...
   final String kind;
   final SetupState state;
+  final bool running;
 
   /// Why it cannot be set up.
   final String? reason;
@@ -49,6 +51,7 @@ class FoundPlayer {
         'needs' => SetupState.needs,
         _ => SetupState.impossible,
       },
+      running = json['running'] == true,
       reason = json['reason'] as String?,
       others = (json['others'] as List? ?? const []).cast(),
       setup = switch (json['setup']) {

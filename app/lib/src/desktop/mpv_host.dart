@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../model/player_status.dart';
 import '../ports/player.dart';
+import 'engine_folder.dart';
 import 'folders.dart';
 import 'new_frames.dart';
 
@@ -33,18 +34,19 @@ abstract interface class MpvHost {
 class MpvProcess implements MpvHost {
   final String program;
   final Folders _folders;
+  final EngineFolder _engine;
 
   /// Whether this mpv is ours, which has the filter for new frames in it. That of the system needs VapourSynth.
   final bool _own;
 
   /// The mpv in the folder `player` beside this program, or on Linux without one that of the system; `RIFE_MPV` names another
   /// program instead. The settings are always ours.
-  factory MpvProcess(Folders folders) {
+  factory MpvProcess(Folders folders, EngineFolder engine) {
     final mpv = folders.tool('mpv', 'player');
     final own = Platform.isWindows || File(mpv).existsSync();
-    return MpvProcess._(Platform.environment['RIFE_MPV'] ?? (own ? mpv : 'mpv'), folders, own);
+    return MpvProcess._(Platform.environment['RIFE_MPV'] ?? (own ? mpv : 'mpv'), folders, engine, own);
   }
-  MpvProcess._(this.program, this._folders, this._own);
+  MpvProcess._(this.program, this._folders, this._engine, this._own);
 
   @override
   String address(String name) => Platform.isWindows ? '\\\\.\\pipe\\$name' : p.join(Directory.systemTemp.path, name);
@@ -74,12 +76,8 @@ class MpvProcess implements MpvHost {
   }
 
   @override
-  NewFrames newFrames(String files) => _own
-      ? RifeFilter(
-          library: p.join(_folders.program, 'player', Platform.isWindows ? 'rife.dll' : 'librife.so'),
-          cache: _folders.kernels,
-        )
-      : VapourSynthFilter(files);
+  NewFrames newFrames(String files) =>
+      _own ? RifeFilter(library: _engine.library, cache: _folders.kernels) : VapourSynthFilter(files);
 
   @override
   Screen? get screen => null;

@@ -1,25 +1,48 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
 import '../model/action.dart';
+import '../ports/engines.dart';
 import '../ports/rife.dart';
 import 'idle.dart';
 import 'log.dart';
+import 'models.dart';
 import 'preferences.dart';
+import 'speed_test.dart';
 
-/// Lets `rife` look for a newer engine once a day, and fetch and try it while the computer is idle. The program does all of that (docs/cli.md, "Engines"); the
-/// new engine is used from the next start of RIFE Kit on.
+/// Looks for a newer engine once a day, and fetches and tries it while the computer is idle. A better one is used from the next start of RIFE Kit on; nothing that runs is
+/// touched. One that computes wrong pictures or takes clearly longer is refused for good.
 class EngineUpdates extends ChangeNotifier {
+  final Engines _engines;
   final Rife _rife;
+  final Models _models;
   final Preferences _preferences;
   final Idle _idle;
   final Log? _log;
   final DateTime Function() _clock;
-  EngineUpdates(this._rife, this._preferences, this._idle, this._log, {this._clock = DateTime.now});
+  EngineUpdates(
+    this._engines,
+    this._rife,
+    this._models,
+    this._preferences,
+    this._idle,
+    this._log, {
+    this._clock = DateTime.now,
+  });
 
-  static const _automatic = 'updateEngine', _last = 'engine';
+  static const _automatic = 'updateEngine', _last = 'engine', _used = 'engineInUse';
   static const _between = Duration(days: 1);
+
+  /// An engine that has not said how fast it is after this time never will; the driver compiles its kernels first.
+  static const _longest = Duration(minutes: 10);
+
+  /// So many times as long for a frame is clearly slower.
+  static const _slower = 1.1;
+
+  /// The version that the next start should run; null: that which came with the program.
+  static String? chosen(Preferences preferences) => preferences[_used] as String?;
 
   bool get automatic => _preferences[_automatic] != false;
   set automatic(bool on) {
@@ -33,8 +56,7 @@ class EngineUpdates extends ChangeNotifier {
   }
 
   /// The engine of this start.
-  String? get version => _version;
-  String? _version;
+  String get version => _engines.running;
 
   /// What the last newer engine came to; null: there was none yet.
   EngineTrial? get last => switch (_preferences[_last]) {
@@ -42,60 +64,115 @@ class EngineUpdates extends ChangeNotifier {
     _ => null,
   };
 
+  /// What the next start will run.
+  String? _taken;
+
   Timer? _next;
   Completer<void>? _abort;
   bool _waits = false, _disposed = false;
 
   /// Asks now if that was not done today, else when a day is over.
   Future<void> start() async {
-    if (_version == null) {
-      try {
-        _version = (await _rife.run('actions', const {}))['version'] as String?;
-      } on RifeException {
-        return; // there is no program that could do anything
-      }
-      if (_disposed) return;
-      notifyListeners();
-    }
-    if (_waits || !automatic) return;
+    if (_waits || !automatic || _disposed) return;
     final at = switch (_preferences[_last]) {
       {'at': final String at} => DateTime.tryParse(at),
       _ => null,
     };
     final since = at == null ? _between : _clock().difference(at);
-    if (since < _between && !since.isNegative) {
-      _next?.cancel();
-      _next = Timer(_between - since, start);
-      return;
-    }
+    if (since < _between && !since.isNegative) return _again(_between - since);
     _waits = true;
-    await _idle.wait();
-    if (automatic) await _update();
+    await _idle.run(() async {
+      if (automatic) await _update();
+    });
     _waits = false;
+  }
+
+  void _again(Duration after) {
+    _next?.cancel();
+    if (!_disposed) _next = Timer(after, start);
   }
 
   Future<void> _update() async {
     final abort = _abort = Completer();
-    Json? trial = switch (_preferences[_last]) {
-      {'trial': final Json before} => before,
-      _ => null,
-    };
     try {
-      final result = await _rife.run('engine.update', const {}, abort: abort.future);
-      if (result['outcome'] != 'current') {
-        trial = {...result}..remove('ok');
-        _log?.add('kit', 'engine ${EngineTrial.fromJson(trial)}');
+      final newer = await _engines.newer();
+      // What was refused stays so. What was taken is tried again only when it is gone, for example with the cache
+      final decided = switch (last) {
+        final last? when last.version == newer?.version => last.reason != null || _taken == last.version,
+        _ => false,
+      };
+      if (newer != null && !decided) {
+        final candidate = await _engines.fetch(newer, abort: abort.future);
+        final trial = await _try(newer.version, candidate, abort);
+        if (trial == null || _disposed) {
+          _log?.add('kit', 'engine ${newer.version}: not decided, the next start tries it again');
+          return;
+        }
+        _log?.add('kit', 'engine: $trial');
+        if (trial.reason == null) _preferences[_used] = _taken = trial.version;
+        _preferences[_last] = {'trial': trial.json};
       }
-    } on RifeException catch (e) {
-      // LoggedRife has written why. What was interrupted goes on at the next start
-      if (e.code == 'cancelled' || e.code == 'device_busy') return;
+      if (_disposed) return;
+      _preferences[_last] = {...?_preferences[_last] as Json?, 'at': _clock().toIso8601String()};
+    } on EngineException catch (e) {
+      if (e.code != 'cancelled') _log?.add('kit', 'no newer engine: $e');
     } finally {
       _abort = null;
+      _again(_between);
     }
-    if (_disposed) return;
-    _preferences[_last] = {'at': _clock().toIso8601String(), 'trial': ?trial};
     notifyListeners();
-    _next = Timer(_between, start);
+  }
+
+  /// The two in turn, twice, so that a clock that falls or rises meanwhile counts for both. null: something came between.
+  Future<EngineTrial?> _try(String version, Rife candidate, Completer<void> abort) async {
+    final model = _models.current?.id;
+    if (model == null) return null;
+    final late = Timer(_longest, () {
+      if (!abort.isCompleted) abort.complete();
+    });
+    EngineTrial refused(String reason) => EngineTrial(version, this.version, reason: reason);
+    var processor = false, settled = true;
+    final times = {candidate: <String, double>{}, _rife: <String, double>{}};
+    try {
+      for (final engine in [candidate, _rife, candidate, _rife]) {
+        final Json result;
+        try {
+          result = await engine.run('device.presets', {'model': model, 'extent': 'brief'}, abort: abort.future);
+        } on RifeException catch (e) {
+          if (!late.isActive) return refused('failed');
+          if (e.code == 'cancelled' || e.code == 'device_busy' || engine == _rife) return null;
+          _log?.add('kit', 'engine $version: $e');
+          return refused(e.code == 'wrong_picture' ? 'wrong_picture' : 'failed');
+        }
+        if (abort.isCompleted) return null;
+        settled &= result['settled'] != false;
+        // It cannot use the GPU that the one before uses
+        if (engine == candidate) {
+          processor = result['processor'] == true;
+        } else if (processor && result['processor'] != true) {
+          return refused('failed');
+        }
+        for (final MapEntry(key: level, value: ms) in SpeedTest.meansOf(result).entries) {
+          times[engine]!.update(level, (before) => math.min(before, ms), ifAbsent: () => ms);
+        }
+      }
+    } finally {
+      late.cancel();
+    }
+    final before = times[_rife]!, after = times[candidate]!;
+    final level = before.keys.where(after.containsKey).lastOrNull;
+    if (level == null) return refused('failed');
+    final slower = SpeedTest.ratio(before, after) > _slower;
+    // Others used the GPU meanwhile: enough to see that it is as fast, not to refuse it for good
+    if (slower && !settled) return null;
+    return EngineTrial(
+      version,
+      this.version,
+      reason: slower ? 'slower' : null,
+      beforeMs: before[level],
+      afterMs: after[level],
+      level: level,
+    );
   }
 
   /// A film or a job needs the GPU.
@@ -132,6 +209,14 @@ class EngineTrial {
         afterMs: (json['after_ms'] as num?)?.toDouble(),
         level: json['level'] as String?,
       );
+  Json get json => {
+    'version': version,
+    'before': before,
+    'reason': ?reason,
+    'before_ms': ?beforeMs,
+    'after_ms': ?afterMs,
+    'level': ?level,
+  };
 
   @override
   String toString() => [

@@ -7,6 +7,7 @@ What **you**, the owner, have to do by hand is marked. Everything else is done b
 RIFE Kit has no code of the engine. `engine.json` names a release of [rife.cpp](https://github.com/playeriv65/rife.cpp) and the SHA-256 of every package that is used; `python tools/engine.py get` downloads them into `engine/`, which git does not hold.
 
 - A newer engine: `python tools/engine.py pin <tag>` (`v<version>`), the tests, a commit of `engine.json`. Read its notes first: the actions of `rife` ([cli.md](https://github.com/playeriv65/rife.cpp/blob/main/docs/cli.md)) and the entries of the package for npm are what we build on. The stand-in of the tests, `app/test/support/fake_rife.dart`, follows the actions.
+- Installed programs take a newer engine by themselves, see "Updates of the engine".
 - An engine of one's own beside it, for work on both: `python tools/engine.py use ../rife.cpp`. It takes the source, what `cmake --build build` made there for this computer, and `web/package` (`npm run build && npm run package` in its `web`). For the app on Android: `android/program.sh .` there, and `use` with the
   archive that it writes. After a change there: the same command again. `get` brings the released engine back. GitHub always builds with `engine.json`, so nothing else gets into a release.
 
@@ -23,6 +24,16 @@ Tag `v<version>`, from `app/pubspec.yaml` and `app/lib/src/ui/about.dart`; workf
 7. **you**: read the draft and publish it. Then the workflow `site` of rife.cpp, which takes page, packages and notes from here.
 
 After a change of the engine's kernels: the workflow `webkit`, because Safari refuses WGSL that Chrome takes.
+
+# Updates of the engine
+
+RIFE Kit for Windows and Linux looks once a day in the signed list of rife.cpp for an engine with the same first two numbers (`app/lib/src/desktop/newer_engines.dart`), and tries it beside its own while the computer is idle (`app/lib/src/state/engine_updates.dart`). How an engine gets into the list, and how **you** make the key:
+[release.md of rife.cpp](https://github.com/playeriv65/rife.cpp/blob/main/docs/release.md#updates-of-rife-kit).
+
+The public key, 32 bytes in base64, is the variable `RIFE_ENGINE_KEY` of this repository; the builds take it as they take `RIFE_REPORTS_ADDRESS`. **There is none yet: a program without it looks for nothing and has no switch.** Before a release without the key, take the paragraph on engine updates out of
+[code_signing.md](code_signing.md#privacy) and `app/windows/installer/privacy.*.txt`. Another key later: programs that are out know only theirs and stop updating, so they need a new RIFE Kit.
+
+To try it: a key of your own, `--dart-define=ENGINE_KEY=<public key> --dart-define=ENGINE_LISTS=http://127.0.0.1:<port>/files/engines.json`, a file `tools/version` with a smaller number, and a list made by `tools/engines.py` there.
 
 # Signing
 
@@ -64,7 +75,7 @@ A program that is built without an address has no button, so nothing is offered 
 4. On GitHub (Settings, Secrets and variables, Actions, Variables) `RIFE_REPORTS_ADDRESS` with `https://rifecpp.playeriv65.com/report`. The next packages of the Kit and the next site have the button. `app/tool/build_android.sh` and
    `tools/ci.sh panel` take the same name from the environment, and the extension needs it for `app/tool/build_page.sh` and for `web/extension/build.mjs`.
 
-A new `reports.py`: copy it again, `sudo systemctl restart rife-reports`. The reports are in `/var/lib/rife-reports`; leave the folder out of backups that are kept for longer than 180 days.
+A new `reports.py`: copy it again, `sudo systemctl restart rife-reports`, **before** a RIFE Kit goes out that sends something new: it refuses speeds with a field that it does not know. The reports are in `/var/lib/rife-reports`; leave the folder out of backups that are kept for longer than 180 days.
 
 ## Reading them
 
@@ -72,8 +83,8 @@ A new `reports.py`: copy it again, `sudo systemctl restart rife-reports`. The re
 
 | | |
 |---|---|
-| `reports list 50` | the newest 50, else 20: number, time, computer with browser, GPU, program, where it was sent, what the person wrote, the first error, milliseconds of every level that was timed |
-| `reports speeds 50` | what speed tests found, apart from the reports, a line for each: time, GPU, driver, computer with browser, version, milliseconds of every level, whether the computer was quiet |
+| `reports list 50` | the newest 50, else 20: number, time, computer with browser, GPU, program, where it was sent, what the person wrote, the first error, milliseconds of every level that was timed; "by itself" where nobody pressed the button |
+| `reports speeds 50` | what speed tests found, apart from the reports, a line for each: time, GPU, driver, computer with browser, version, milliseconds of every level, those before an update of engine or driver, a whole test or a brief look, whether the computer was quiet |
 | `reports show K7Q2MX` | all of it; `reports show K7Q2MX log` the log alone |
 | `reports table` | a line for every GPU with its driver: milliseconds per new frame at every level, 1080p and 4K, and whether the picture is right |
 | `reports delete K7Q2MX` | when somebody asks for it |

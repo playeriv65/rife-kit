@@ -18,7 +18,7 @@ class EngineSwitch extends StatelessWidget {
         subtitle: Text(
           [
             // Else the next line says it
-            if (updates.version case final version? when updates.last?.version != version) l10n.engineVersion(version),
+            if (updates.last?.version != updates.version) l10n.engineVersion(updates.version),
             if (updates.last case final last?) _text(l10n, last),
             l10n.engineCheck,
           ].join('\n'),

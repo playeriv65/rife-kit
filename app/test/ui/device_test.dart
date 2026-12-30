@@ -101,6 +101,9 @@ void main() {
     rife.speedTests.last.finishTest(onProcessor: true);
     await tester.pumpAndSettle();
     expect(find.text('Computed by the processor, slower than a GPU and with more power.'), findsOneWidget);
+    for (final name in ['Vulkan', 'Driver']) {
+      expect(find.text(name), findsNothing);
+    }
     expect(find.text('Device'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, 'AMD Radeon 780M'));
     await tester.pumpAndSettle();

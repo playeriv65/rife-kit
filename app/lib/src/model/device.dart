@@ -48,7 +48,7 @@ class Device {
   final String name;
   final String? uuid;
 
-  /// null in a browser, which does not tell it, nor the memory; [browser] is there instead.
+  /// null for the processor, and in a browser, which does not tell it, nor the memory; [browser] is there instead.
   final String? driver;
   final String? vulkan;
   final double? memoryGb;
@@ -74,10 +74,10 @@ class Device {
     : id = json['id']! as String,
       name = json['name']! as String,
       uuid = json['uuid'] as String?,
-      driver = json['driver'] as String?,
+      driver = json['id'] == processorId ? null : json['driver'] as String?,
       kernels = json['kernels']! as String,
       kind = json['kind'] as String?,
-      vulkan = json['vulkan'] as String?,
+      vulkan = json['id'] == processorId ? null : json['vulkan'] as String?,
       memoryGb = (json['memory_gb'] as num?)?.toDouble(),
       browser = json['browser'] as String?,
       missing = json['missing'] as String?,

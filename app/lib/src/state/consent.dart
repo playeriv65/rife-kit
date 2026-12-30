@@ -14,15 +14,27 @@ class Consent extends ChangeNotifier {
 
   /// The results of speed tests.
   bool? get speeds => _preferences[_speeds] as bool?;
-  set speeds(bool? on) => _preferences[_speeds] = on;
+  set speeds(bool? on) {
+    _preferences[_speeds] = on;
+    _preferences[_asked] = true;
+  }
 
   /// Reports when something fails.
   bool? get errors => _preferences[_errors] as bool?;
-  set errors(bool? on) => _preferences[_errors] = on;
+  set errors(bool? on) {
+    _preferences[_errors] = on;
+    _preferences[_asked] = true;
+  }
 
-  /// Whether the questions were on the screen once, here or in the installer. They never come again; the settings have both.
+  /// Whether there is an answer, from the questions of the start, the installer or the settings. Then the questions never come again.
   bool get asked => _preferences[_asked] == true;
-  void seen() => _preferences[_asked] = true;
+
+  /// What the questions of the start came to. With neither yes nor [never] they come at the next start once more.
+  void answer({required bool speeds, required bool errors, required bool never}) {
+    _preferences[_speeds] = speeds;
+    _preferences[_errors] = errors;
+    if (speeds || errors || never) _preferences[_asked] = true;
+  }
 
   @override
   void dispose() {

@@ -8,6 +8,7 @@ import '../model/found_player.dart';
 import '../model/smoothing.dart';
 import '../ports/rife.dart';
 import 'models.dart';
+import 'preferences.dart';
 import 'speed_test.dart';
 
 /// What a check of a player found: so many new frames, or why there were none.
@@ -16,9 +17,14 @@ typedef Checked = ({int newFrames, RifeException? failure});
 /// The players of the user on this computer, and new frames in them.
 class Players extends ChangeNotifier {
   final Rife _rife;
+  final Preferences _preferences;
   final Models _models;
   final SpeedTest _speedTest;
-  Players(this._rife, this._models, this._speedTest);
+  Players(this._rife, this._preferences, this._models, this._speedTest);
+
+  /// The folders of those that have new frames from us. They stay on this computer: only in these is looked for what a newer engine changes.
+  static const _ours = 'players';
+  List<String> get _known => (_preferences[_ours] as List? ?? const []).cast();
 
   /// null before the first look.
   List<FoundPlayer>? get all => _all;
@@ -51,6 +57,11 @@ class Players extends ChangeNotifier {
         }
       }
       _all = [...found.values];
+      _preferences[_ours] = {
+        ..._known.where((id) => !found.containsKey(id)),
+        for (final player in found.values)
+          if (player.setup != null) player.id,
+      }.toList();
       _failure = null;
     } on RifeException catch (e) {
       _failure = e;
@@ -73,24 +84,51 @@ class Players extends ChangeNotifier {
       FoundPlayer.fromJson(item),
   ];
 
-  Map<String, Object> _arguments(FoundPlayer player, Preset preset, {required bool always}) => {
-    'player': player.id,
+  Map<String, Object> _arguments(String player, String level, {required bool always}) => {
+    'player': player,
     'model': ?_models.current?.id,
-    'level': preset.name,
+    'level': level,
     'start': always ? 'always' : 'key',
     if (_speedTest.measured case final sizes when sizes.isNotEmpty) 'known': jsonEncode(sizes),
   };
 
+  /// Brings the engine of this start into the players that were set up with an older one, as they were set up. One that runs waits for the next start.
+  Future<void> renew() async {
+    if (_known.isEmpty) return;
+    await _speedTest.known;
+    for (final id in _known) {
+      if (_busy != null || _disposed) return;
+      _busy = id;
+      notifyListeners();
+      try {
+        for (final player in await _list(id)) {
+          if (player.setup case final setup? when player.state == SetupState.update && !player.running) {
+            await _rife.run('player.setup', {
+              ..._arguments(player.id, setup.level, always: setup.always),
+              'model': setup.model,
+            });
+          }
+        }
+      } on RifeException {
+        // LoggedRife has written why; the page of the players shows how it stands
+      }
+      _busy = null;
+      notifyListeners();
+    }
+  }
+
   /// What setting it up would change; nothing is written.
   Future<List<FileChange>> planSetup(FoundPlayer player, Preset preset, {required bool always}) async =>
-      FileChange.listOf(await _rife.run('player.setup', _arguments(player, preset, always: always), dryRun: true));
+      FileChange.listOf(
+        await _rife.run('player.setup', _arguments(player.id, preset.name, always: always), dryRun: true),
+      );
 
   Future<List<FileChange>> planRestore(FoundPlayer player) async =>
       FileChange.listOf(await _rife.run('player.restore', {'player': player.id}, dryRun: true));
 
   /// Sets it up and lets it show that it works.
   Future<void> setUp(FoundPlayer player, Preset preset, {required bool always}) => _with(player, () async {
-    await _rife.run('player.setup', _arguments(player, preset, always: always));
+    await _rife.run('player.setup', _arguments(player.id, preset.name, always: always));
     await look();
     await _check(player);
   });

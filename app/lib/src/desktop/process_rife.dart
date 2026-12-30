@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import '../model/action.dart';
 import '../model/video_info.dart';
 import '../ports/rife.dart';
-import 'folders.dart';
+import 'engine_folder.dart';
 
 /// `rife` as a process per action, spoken to as docs/cli.md says.
 class ProcessRife implements Rife {
@@ -17,13 +17,9 @@ class ProcessRife implements Rife {
   final void Function(String line)? _said;
   const ProcessRife(this.program, {this.environment = const {}, this._said});
 
-  /// The program that `RIFE_PROGRAM` names, or the one in the folder `tools` beside this one.
-  ProcessRife.of(Folders folders, {void Function(String line)? said})
-    : this(
-        Platform.environment['RIFE_PROGRAM'] ?? folders.tool('rife', 'tools'),
-        environment: folders.environment,
-        said: said,
-      );
+  /// The program that `RIFE_PROGRAM` names, or that of the [engine].
+  ProcessRife.of(EngineFolder engine, {void Function(String line)? said})
+    : this(Platform.environment['RIFE_PROGRAM'] ?? engine.program, environment: engine.environment, said: said);
 
   Future<Process> _start(String action, Map<String, Object> arguments, [List<String> options = const []]) async {
     try {

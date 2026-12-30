@@ -20,18 +20,23 @@ Changes by others come as pull requests and are reviewed by a committer. An appr
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+RIFE Kit works on your computer: videos, pictures and sound never leave it. It sends something about you or your computer only after you have said yes, and each yes can be taken back in the settings. The installer shows this policy and asks the same two questions; nothing is ticked.
 
-- Nothing is sent before you have said yes: no statistics, no reports of crashes, no search for updates. The result of the speed test and the log stay on the computer; the log is at most 0.5 MB.
-- RIFE Kit sends a report when you press "Send report" and then "Send", and shows all of it before. It contains the log (what the program, the engine, mpv and the tools did, with errors and times), the GPU with its driver and
-  features, in a browser what that says of itself, its GPU and the memory in use, the last speed test, the settings of the player, the versions of RIFE Kit and of the system, and what you write into it. Names of files, paths, links, titles and the name of the user are taken out before; pictures and sound are
-  never in it. A report from the browser extension also has, for the last pages with new frames, the name of the site, the size and rate of the film and how the new frames came; not the address of the page, not its title. Until
+- **Speed test results**, after a yes to "Send speed test results": what each whole test found, and what the short look at a start found if it differs clearly from what was sent last. That is the names of the GPU, its driver, the system
+  and the browser (with the model of a phone, where the browser tells it), the versions of RIFE Kit, engine and network, the times of the levels, also those with the engine or driver before, the speed of memory and arithmetic, the features of the GPU, and whether the computer was busy.
+  No log, no names of files, no addresses, no number for you or the device. The tests themselves run without a question and stay on the computer.
+- **Error reports**, after a yes to "Send error reports": when something fails or the program did not end properly, at most three a day and the same error once a day. A report contains the code of the error, the log (what the program, the engine, mpv and the tools did, with errors and times; at most 0.5 MB), the GPU with its driver and
+  features, in a browser what that says of itself, its GPU and the memory in use, the last speed test, the settings of the player, and the versions of RIFE Kit and of the system. Names of files, paths, links, titles and the name of the user are taken out before; pictures and sound are never in it, nor the sites of web pages.
+- **A report that you send yourself** with "Send report" and then "Send" shows all of it before and also has what you write into it. One from the browser extension has, for the last pages with new frames, the name of the site, the size and rate of the film and how the new frames came; not the address of the page, not its title. Until
   you send one this stays in the browser, which forgets it when it is closed.
-- After a speed test RIFE Kit asks whether it may send what the test found. Say yes with the tick, and it sends each later whole test by itself; the switch "Send speed test results" in the settings ends that. It sends the names of the GPU, its driver, the system
-  and the browser (with the model of a phone, where the browser tells it), the versions of RIFE Kit, engine and network, the times of the levels, the speed of memory and arithmetic, the features of the GPU, and whether the computer was busy.
-  No log, no names of files, no addresses, no number for you or the device. "See what is sent" shows all of it.
+- "See what is sent", beside the questions and in the settings, shows results and reports as they would be now.
 - Reports and results go to the server of the developer in Japan, over https, and nowhere else. No address of the sender is kept with them; when one cannot be delivered, the error log of the web server has the address. Only the developer reads them, and they are deleted after 180 days. To have a report deleted earlier, open an
   [issue](https://github.com/playeriv65/rife-kit/issues) with its number.
+
+RIFE Kit also fetches files, and sends nothing about you with that; the server sees your network address, as with every download:
+
+- On Windows and Linux it looks once a day for a newer engine in a signed list, on the site of rife.cpp or on GitHub, downloads it and compares it with the present one while the computer is idle. "Update the engine automatically" in the settings turns that off.
+- Models, when you ask for them.
 - A link that you open is fetched by mpv from the address in it. For a page of a video site mpv starts [yt-dlp](https://github.com/yt-dlp/yt-dlp), if you have installed it, and that contacts the site; the site then
   sees your address, as with a browser, and its own privacy policy applies.
 

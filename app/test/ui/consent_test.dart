@@ -12,6 +12,7 @@ import 'package:rife_panel/src/state/preferences.dart';
 import 'package:rife_panel/src/ui/app.dart';
 import 'package:rife_panel/src/ui/consent_dialog.dart';
 
+import '../support/memory_engines.dart';
 import '../support/memory_handheld.dart';
 import '../support/memory_log.dart';
 import '../support/memory_player.dart';
@@ -67,7 +68,7 @@ void main() {
           player: MemoryPlayer(),
           window: MemoryWindow(),
           preferences: await Preferences.load(store),
-          updatesEngine: !phone,
+          engines: phone ? null : MemoryEngines(rife.version),
           handheld: phone ? MemoryHandheld() : null,
           video: video,
           handed: handed,
@@ -89,23 +90,45 @@ void main() {
   }
 
   final dialog = find.byType(ConsentDialog);
-  Future<void> answer(WidgetTester tester, {bool speeds = false, bool errors = false}) async {
+  Future<void> answer(WidgetTester tester, {bool speeds = false, bool errors = false, bool never = false}) async {
     if (speeds) await tap(tester, find.text(l10n.sendSpeeds));
     if (errors) await tap(tester, find.text(l10n.sendErrors));
+    if (never) await tap(tester, find.text(l10n.dontShowAgain));
     await tap(tester, find.text(l10n.goOn));
   }
 
-  testWidgets('nothing ticked: nothing is sent, and it does not ask again', (tester) async {
+  testWidgets('nothing ticked: nothing is sent, and it asks until somebody wants no more of it', (tester) async {
     await start(tester, crashed: true);
     expect(dialog, findsOneWidget);
     await finish(tester);
     await answer(tester);
     expect(dialog, findsNothing);
     await start(tester, crashed: true);
+    expect(dialog, findsOneWidget);
+    await answer(tester, never: true);
+    await start(tester, crashed: true);
     expect(dialog, findsNothing);
     rife.speedTests.last.fail('device_failed');
     await tester.pumpAndSettle();
     expect([...reports.speeds, ...reports.sent], isEmpty);
+  });
+
+  testWidgets('either yes is an answer, and so is a switch in the settings', (tester) async {
+    for (final (speeds, errors) in [(true, false), (false, true)]) {
+      store = MemoryStore();
+      await start(tester);
+      await answer(tester, speeds: speeds, errors: errors);
+      await start(tester);
+      expect(dialog, findsNothing);
+    }
+    store = MemoryStore();
+    await start(tester);
+    await answer(tester);
+    await tap(tester, find.byIcon(Icons.settings_outlined));
+    await tap(tester, find.text(l10n.sendErrors));
+    await tap(tester, find.text(l10n.sendErrors));
+    await start(tester);
+    expect(dialog, findsNothing);
   });
 
   testWidgets('a tick counts with the button and not before, each for itself', (tester) async {

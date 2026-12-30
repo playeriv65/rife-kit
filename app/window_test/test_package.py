@@ -15,7 +15,7 @@ import psutil
 import pytest
 from desktop import eventually
 from panel import Panel, make_clip
-from pynput import keyboard
+from pynput import keyboard, mouse
 from test_player import keys
 
 winreg = pytest.importorskip('winreg', reason='packages for Windows')
@@ -197,6 +197,42 @@ def test_installer(request, clip, tmp_path, shot):
     subprocess.run([*uninstall, '/DELETESETTINGS'], check=True, timeout=300)
     assert eventually(lambda: not folder.exists(), 30), list(folder.rglob('*'))[:20]
     assert traces() == clean
+
+
+def test_the_installer_asks_and_nothing_is_ticked(request, tmp_path, shot):
+    answers, folder = ROAMING / 'RIFE Kit/installer.json', tmp_path / 'x'
+    pages, pointer = [], mouse.Controller()
+
+    def step(tick):
+        wizards = [window for window, what in desktop.top_windows().items() if what[0] == 'TWizardForm']
+        if not wizards or answers.exists():
+            return answers.exists()
+        seen = desktop.parts(wizards[0])
+        texts = tuple(text for _, text, _ in seen)
+        if pages[-1:] == [texts]:  # it still changes, or installs
+            return False
+        pages.append(texts)
+        shot(f'setup_{len(pages)}')
+        if '帮助改进 RIFE Kit' in texts and tick:
+            (box,) = (place for name, _, place in seen if name == 'TNewCheckListBox')
+            pointer.position = box.x + 10, box.y + 10
+            pointer.click(mouse.Button.left)
+            time.sleep(0.5)
+            shot('setup_ticked')
+        keys.tap(keyboard.Key.enter)
+        return False
+
+    for tick, expected in (False, False), (True, True):
+        pages.clear()
+        setup = subprocess.Popen([request.config.getoption('setup'), '/LANG=zh', '/NORESTART', f'/DIR={folder}'])
+        try:
+            assert eventually(lambda tick=tick: step(tick), 180), pages
+            assert json.loads(answers.read_text()) == {'sendSpeeds': expected, 'sendErrors': False, 'asked': True}
+        finally:
+            for process in [*psutil.Process(setup.pid).children(recursive=True), setup]:
+                process.kill()
+            answers.unlink(missing_ok=True)
+    subprocess.run([folder / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/DELETESETTINGS'], check=True)
 
 
 def test_settings_survive_an_uninstall(request, tmp_path):

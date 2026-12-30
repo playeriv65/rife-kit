@@ -32,7 +32,7 @@ case ${1:?part} in
     cd app
     flutter pub get
     xvfb-run -a flutter test integration_test -d linux
-    flutter build linux --release --dart-define=REPORTS="${RIFE_REPORTS_ADDRESS:-}"
+    flutter build linux --release --dart-define=REPORTS="${RIFE_REPORTS_ADDRESS:-}" --dart-define=ENGINE_KEY="${RIFE_ENGINE_KEY:-}"
     ;;
   page) # as a web page, without the engine: Flutter and Chrome
     cd app

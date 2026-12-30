@@ -1388,6 +1388,12 @@ abstract class L10n {
   /// **'Memory'**
   String get memory;
 
+  /// No description provided for @memoryOfComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get memoryOfComputer;
+
   /// No description provided for @shared.
   ///
   /// In en, this message translates to:
@@ -2189,7 +2195,7 @@ abstract class L10n {
   /// No description provided for @tuningAbout.
   ///
   /// In en, this message translates to:
-  /// **'Finds the fastest way for every layer of the network on this GPU. The picture stays the same, new frames come up to a few percent faster. Takes one to a few minutes; close games and videos first, and plug a laptop in.'**
+  /// **'Finds the fastest way for every layer of the network on this GPU. Differences in the picture are too small to see, and new frames come up to a few percent faster. Takes one to a few minutes; close games and videos first, and plug a laptop in.'**
   String get tuningAbout;
 
   /// No description provided for @tuningHint.
@@ -2275,6 +2281,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Continue'**
   String get goOn;
+
+  /// No description provided for @dontShowAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t show again'**
+  String get dontShowAgain;
 
   /// No description provided for @engineCheck.
   ///

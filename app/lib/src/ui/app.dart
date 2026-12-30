@@ -8,6 +8,7 @@ import '../model/found_browser.dart';
 import '../ports/browsers.dart';
 import '../ports/comparison_store.dart';
 import '../ports/computer.dart';
+import '../ports/engines.dart';
 import '../ports/files.dart';
 import '../ports/handheld.dart';
 import '../ports/player.dart';
@@ -97,8 +98,8 @@ class PanelApp extends StatefulWidget {
   /// See [Reporter].
   final Future<String> Function()? videosOfPages;
 
-  /// Whether the engine can be replaced by a newer one beside it.
-  final bool updatesEngine;
+  /// Where newer engines come from; null: this one stays.
+  final Engines? engines;
 
   /// See [Idle].
   final Computer? computer;
@@ -128,7 +129,7 @@ class PanelApp extends StatefulWidget {
     this.system = '',
     this.reportAsked,
     this.videosOfPages,
-    this.updatesEngine = false,
+    this.engines,
     this.computer,
   });
 
@@ -158,9 +159,14 @@ class _PanelAppState extends State<PanelApp> {
     idle: _idle,
   );
   late final _consent = Consent(widget.preferences);
-  late final _updates = widget.updatesEngine ? EngineUpdates(widget.rife, widget.preferences, _idle, widget.log) : null;
+  late final _updates = switch (widget.engines) {
+    final engines? => EngineUpdates(engines, widget.rife, _models, widget.preferences, _idle, widget.log),
+    null => null,
+  };
   late final _tuning = widget.browser ? null : Tuning(widget.rife, widget.preferences, _models, _devices);
-  late final _players = widget.setsUpPlayers ? Players(widget.rife, _models, _devices.speedTest) : null;
+  late final _players = widget.setsUpPlayers
+      ? Players(widget.rife, widget.preferences, _models, _devices.speedTest)
+      : null;
   late final _browserExtension = switch (widget.browsers) {
     final browsers? => BrowserExtension(browsers, widget.preferences, stores: widget.stores),
     null => null,
@@ -220,15 +226,18 @@ class _PanelAppState extends State<PanelApp> {
 
   /// What needs the GPU ends the trial of an engine.
   void _worked() {
-    if (_playback.asked != null || _queue.unfinished > 0) _updates?.interrupt();
+    if (_playback.asked != null || _queue.unfinished > 0 || _devices.busy) _updates?.interrupt();
   }
 
   @override
   void initState() {
     super.initState();
     if (widget.video case final video?) _playback.open(video);
-    _updates?.start();
-    Listenable.merge([_playback, _queue]).addListener(_worked);
+    if (_updates case final updates?) {
+      updates.start();
+      if (updates.automatic) _players?.renew();
+    }
+    Listenable.merge([_playback, _queue, _devices.speedTest]).addListener(_worked);
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _playback.hide();

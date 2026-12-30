@@ -119,16 +119,19 @@ class SpeedTest extends ChangeNotifier {
   bool get _isOld => of != null;
 
   /// Mean milliseconds of the levels at 1080p, when they were last timed; null before that.
-  Json? get looked {
-    final first = _sizesOf(_latest).firstOrNull;
-    return first == null
-        ? null
-        : {for (final item in (first['items']! as List).cast<Json>()) item['level']! as String: item['gpu_mean_ms']};
-  }
+  Json? get looked => _sizesOf(_latest).isEmpty ? null : meansOf(_latest!);
+
+  /// The same of a [result] of `device.presets`.
+  static Map<String, double> meansOf(Json result) => {
+    for (final item in (_sizesOf(result).first['items']! as List).cast<Json>())
+      item['level']! as String: (item['gpu_mean_ms']! as num).toDouble(),
+  };
 
   /// Whether the levels take clearly more or less time [now] than [before], both as [looked].
-  static bool differs(Json before, Json now) => (_ratio(before, now) - 1).abs() > _noise;
-  static double _ratio(Json before, Json now) {
+  static bool differs(Json before, Json now) => (ratio(before, now) - 1).abs() > _noise;
+
+  /// How many times as long the levels take [now] that both have.
+  static double ratio(Json before, Json now) {
     final logs = [
       for (final MapEntry(key: level, value: ms) in now.entries)
         if (before[level] case final num other) math.log(ms! as num) - math.log(other),
@@ -364,9 +367,12 @@ class SpeedTest extends ChangeNotifier {
   Future<void> _later() async {
     if (_waits) return;
     _waits = true;
-    await _idle?.wait();
-    _waits = false;
-    if (!_disposed && !_tried) await run(whole: true, rates: _asksRates);
+    Future<void> work() async {
+      _waits = false;
+      if (!_disposed && !_tried) await run(whole: true, rates: _asksRates);
+    }
+
+    await (_idle?.run(work) ?? work());
   }
 
   bool _waits = false;
@@ -498,7 +504,7 @@ class SpeedTest extends ChangeNotifier {
       for (final MapEntry(key: level, value: speed) in SizeSpeeds.fromJson(_sizesOf(result).first).levels.entries)
         level: speed.meanMs,
     };
-    return _ratio(levels(before), levels(after));
+    return ratio(levels(before), levels(after));
   }
 
   static Map<(int, int, Preset), String> _presetsOf(Json result) => {

@@ -216,13 +216,12 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  /// Over the first page, once. What a film or a page from another app takes away before there is an answer comes back at the next start.
+  /// Over the first page, until there is an answer. What a film or a page from another app takes away before there is an answer comes back at the next start.
   Future<void> _ask() async {
     final reporting = Reporting.of(context)!;
     await Navigator.of(context).push(
       _questions = DialogRoute(context: context, barrierDismissible: false, builder: (_) => ConsentDialog(reporting)),
     );
-    if (_questions != null) reporting.consent.seen();
     _questions = null;
   }
 

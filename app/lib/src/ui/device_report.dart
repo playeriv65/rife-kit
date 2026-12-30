@@ -19,7 +19,7 @@ String deviceReport(Device device, SpeedTest test) {
     '- RIFE Kit $version, model ${test.model ?? '-'}',
     if (device.browser case final browser?)
       '- $browser, WebGPU'
-    else
+    else if (!device.isProcessor)
       '- driver ${device.driver}, Vulkan ${device.vulkan}',
     '- kernels: ${device.kernels}',
     if (device.missing case final missing?) '- does not run: $missing',

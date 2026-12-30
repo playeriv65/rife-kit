@@ -43,15 +43,24 @@ CloseApplications=force
 RestartApplications=no
 
 [Languages]
-Name: en; MessagesFile: compiler:Default.isl
+Name: en; MessagesFile: compiler:Default.isl; InfoBeforeFile: privacy.en.txt
 ; Inno Setup 6 does not come with this one; from its repository, tag is-6_7_1, Files/Languages/Unofficial
-Name: zh; MessagesFile: ChineseSimplified.isl
+Name: zh; MessagesFile: ChineseSimplified.isl; InfoBeforeFile: privacy.zh.txt
 
 [CustomMessages]
 en.OpenWith=Offer RIFE Kit under "Open with" for videos
 zh.OpenWith=在视频的“打开方式”里列出 RIFE Kit
 en.AddToPath=Add the command line program rife to PATH
 zh.AddToPath=把命令行程序 rife 加入 PATH
+; The words of the program itself (app/lib/l10n)
+en.HelpImprove=Help improve RIFE Kit
+zh.HelpImprove=帮助改进 RIFE Kit
+en.SendSpeeds=Send speed test results
+zh.SendSpeeds=发送测速结果
+en.SendErrors=Send error reports
+zh.SendErrors=发送错误报告
+en.HelpImproveAbout=File names, web addresses and what you watch are never included. You can change this in the settings at any time.
+zh.HelpImproveAbout=不含文件名、网址和观看记录，可随时在设置中更改。
 en.DeleteSettings=Delete the settings of RIFE Kit too?
 zh.DeleteSettings=同时删除 RIFE Kit 的设置？
 
@@ -100,6 +109,50 @@ Type: filesandordirs; Name: {app}\player
 Type: filesandordirs; Name: {localappdata}\RIFE Kit
 
 [Code]
+var
+  Questions: TInputOptionWizardPage;
+
+// Whether the settings of an earlier version have this
+function Has(Text: String): Boolean;
+var
+  Settings: AnsiString;
+begin
+  Result := LoadStringFromFile(ExpandConstant('{userappdata}\RIFE Kit\panel.json'), Settings) and (Pos(Text, String(Settings)) > 0);
+end;
+
+procedure InitializeWizard;
+begin
+  Questions := CreateInputOptionPage(wpInfoBefore, CustomMessage('HelpImprove'), '', CustomMessage('HelpImproveAbout'), False, False);
+  Questions.Add(CustomMessage('SendSpeeds'));
+  Questions.Add(CustomMessage('SendErrors'));
+  // Empty, unless somebody has said yes in an earlier version
+  Questions.Values[0] := Has('"sendSpeeds":true');
+  Questions.Values[1] := Has('"sendErrors":true');
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (PageID = Questions.ID) and Has('"asked":true');
+end;
+
+function Answer(Yes: Boolean): String;
+begin
+  if Yes then
+    Result := 'true'
+  else
+    Result := 'false';
+end;
+
+// RIFE Kit takes this file into its settings at its next start (app/lib/src/desktop/file_store.dart). Without a window nobody was asked, and it asks itself
+procedure WriteAnswers;
+begin
+  if WizardSilent or Has('"asked":true') then
+    Exit;
+  ForceDirectories(ExpandConstant('{userappdata}\RIFE Kit'));
+  SaveStringToFile(ExpandConstant('{userappdata}\RIFE Kit\installer.json'),
+    '{"sendSpeeds":' + Answer(Questions.Values[0]) + ',"sendErrors":' + Answer(Questions.Values[1]) + ',"asked":true}', False);
+end;
+
 // Whether the folder has an older version; else it may have folders of these names that are not ours
 function Updates: Boolean;
 begin
@@ -143,7 +196,10 @@ end;
 procedure CurStepChanged(Step: TSetupStep);
 begin
   if Step = ssPostInstall then
+  begin
     SetOnPath(ExpandConstant('{app}\tools'), WizardIsTaskSelected('addtopath'));
+    WriteAnswers;
+  end;
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);

@@ -61,6 +61,9 @@ class Folders {
     );
   }
 
+  /// Whether everything that is written stays beside the program.
+  bool get portable => settings == p.join(program, 'user');
+
   /// Where pictures of the video are saved: the system's folder for pictures, where a person looks for them.
   String get pictures {
     if (_pictures case final pictures?) return pictures;

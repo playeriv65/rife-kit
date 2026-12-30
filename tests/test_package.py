@@ -42,7 +42,7 @@ def made(tmp_path, monkeypatch):
     write(tmp_path / 'engine/source/players/mpv/sources.txt', 'mpv  v0.42.0  LGPL  https://mpv.io\n')
     for name, files in RELEASE.items():
         for file in files:
-            write(tmp_path / 'engine' / name / file)
+            write(tmp_path / 'engine' / name / file, '{"version": "9.8.7"}' if file == 'files.json' else None)
     for system, end in SYSTEMS.items():
         panel = parts / f'RIFE-Kit-{KIT}-{system}.{end}'  # a folder: the jobs' archives arrive unpacked
         write(panel / ('RIFE-Kit.exe' if 'windows' in system else 'RIFE-Kit'))
@@ -98,10 +98,13 @@ def test_what_the_packages_hold(made):
         f'RIFE-Kit-{KIT}-mpv-sources.tar.xz',
     }
     linux = {n for n in inside(made[f'RIFE-Kit-{KIT}-linux-x64.tar.gz']) if n.startswith('tools/')}
-    assert linux == {'tools/rife', 'tools/librife-cuda.so', 'tools/models/rife-4.25-lite-enhanced.gguf'}
+    assert linux == {
+        f'tools/{n}' for n in ('rife', 'librife-cuda.so', 'version', 'models/rife-4.25-lite-enhanced.gguf')
+    }
     archive = made[f'RIFE-Kit-{KIT}-windows-x64-portable.zip']
     with zipfile.ZipFile(archive) as z:
         assert z.read(f'RIFE-Kit-{KIT}-windows-x64-portable/RIFE-Kit.exe') == b'signed'
+        assert z.read(f'RIFE-Kit-{KIT}-windows-x64-portable/tools/version') == b'9.8.7\n'
     portable = inside(archive)
     assert {'tools/rife.exe', 'player/rife.dll', 'player/mpv.exe', 'NOTICE', 'NOTICE-rife.cpp'} <= portable
     extension = {n.removeprefix('extension/') for n in portable if n.startswith('extension/')}

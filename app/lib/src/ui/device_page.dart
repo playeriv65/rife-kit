@@ -277,7 +277,7 @@ class _Facts extends StatelessWidget {
       if (device.kind case final kind?) _Row(l10n.kind, value: kindLabel(l10n, kind)),
       if (device.memoryGb case final memory?)
         _Row(
-          l10n.memory,
+          device.isProcessor ? l10n.memoryOfComputer : l10n.memory,
           value: '${shortNumber(memory, digits: 1)} GB${device.kind == 'integrated' ? l10n.shared : ''}',
         ),
       if (device.driver case final driver?) _Row(l10n.driver, value: driver),
