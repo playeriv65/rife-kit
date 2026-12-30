@@ -1,8 +1,9 @@
-# The release of RIFE Kit, tag kit-v<version>, started by hand; with `draft` also a draft of it. The engine alone: release.yml
+# The release of RIFE Kit, tag v<version>, started by hand; with `draft` also a draft of it.
 #   RIFE-Kit-<version>-windows-x64-setup     the tools with mpv, engine, model and demo, as an installer
 #   RIFE-Kit-<version>-windows-x64-portable  the same as a folder that keeps its settings
 #   RIFE-Kit-<version>-linux-x64             the same without mpv and ffmpeg, which are those of the system
 #   RIFE-Kit-<version>-mpv-sources           of the mpv in it, whose license asks for them (docs/windows.md)
+#   RIFE-Kit-<version>-web                   the page for the site of rife.cpp
 # and sha256sum.txt over all of them.
 name: kit
 on:
@@ -15,9 +16,7 @@ on:
 permissions:
   contents: read
 env:
-  DEMO: models-20261226 # release of this repository with the demo
   GH_TOKEN: ${{ github.token }}
-  VK_ICD_FILENAMES: none # no network but where a step names Mesa's Vulkan for the CPU
   # Signing by SignPath Foundation, docs/release.md. Until the secret exists the steps for it are left out and everything goes on unsigned; also in
   # runs that are not for a release, as a person has to confirm every request
   SIGNPATH_API_TOKEN: ${{ inputs.draft && secrets.SIGNPATH_API_TOKEN || '' }}
@@ -26,10 +25,7 @@ jobs:
   panel:
     uses: ./.github/workflows/app.yml
 
-  native:
-    uses: ./.github/workflows/native.yml
-
-  # The browser extension, which RIFE Kit for Windows brings with it
+  # The browser extension, which RIFE Kit for Windows brings with it, and the page
   extension:
     runs-on: ubuntu-24.04
     defaults:
@@ -46,19 +42,20 @@ jobs:
       - uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: The engine for browsers
-        run: |
-          git clone -q --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
-          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.5 > /dev/null && "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.5 && source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          cmake -S . -B build # downloads Slang and the headers of Vulkan
-          export RIFE_SLANGC=$(ls "$PWD"/build/_downloads/slang-*/bin/slangc) RIFE_VULKAN_HEADERS=$(ls -d "$PWD"/build/_downloads/vulkan-headers-*/*/include) RIFE_EMCC=em++
-          cd web && npm ci && npm run build
+      - run: python3 tools/engine.py get npm source program-linux-x64
+      - run: cd web && npm ci && npm run build
       - run: |
-          python3 tools/package.py model models
-          app/tool/build_page.sh
-          node web/extension/build.mjs extension models/*.gguf
+          for tag in $(jq -r '.models[].url | split("/")[-2]' engine/source/models/models.json | sort -u) models-20261226; do gh release download "$tag" -R playeriv65/rife.cpp --dir "releases/$tag"; done
+          app/tool/build_web.sh releases site
+          mkdir page && app/tool/pack_web.sh site page
+          node web/extension/build.mjs extension engine/program-linux-x64/models/rife-4.25-lite-enhanced.gguf
         env:
           RIFE_REPORTS_ADDRESS: ${{ vars.RIFE_REPORTS_ADDRESS }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: page
+          path: page
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: extension
@@ -66,7 +63,7 @@ jobs:
           if-no-files-found: error
 
   packages:
-    needs: [panel, native, extension]
+    needs: [panel, extension]
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -76,12 +73,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: parts
-      - run: python3 tools/package.py model models && python3 tools/package.py runtime models && gh release download "$DEMO" --pattern tears-of-steel.mp4 --dir models
-      - run: python3 tools/package.py build kit parts models work
-      - run: python3 tools/package.py take kit work unsigned
+      - run: python3 tools/engine.py get && python3 tools/package.py assets assets
+      - run: python3 tools/package.py build parts assets work
+      - run: python3 tools/package.py take work unsigned
       - run: |
-          echo "ENGINE=$(python3 tools/package.py tag engine | tr -d v)" >> "$GITHUB_ENV"
-          echo "KIT=$(python3 tools/package.py tag kit | sed s/kit-v//)" >> "$GITHUB_ENV"
+          echo "KIT=$(python3 tools/package.py tag | tr -d v)" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         id: unsigned
         with:
@@ -94,18 +90,17 @@ jobs:
         with:
           api-token: ${{ env.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: rife.cpp
+          project-slug: rife-kit
           signing-policy-slug: release-signing
           artifact-configuration-slug: kit
           github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
           parameters: |
-            engine: ${{ toJSON(env.ENGINE) }}
             kit: ${{ toJSON(env.KIT) }}
           wait-for-completion-timeout-in-seconds: 10800 # a person confirms it
           output-artifact-directory: signed
       - if: env.SIGNPATH_API_TOKEN != ''
-        run: python3 tools/package.py put kit signed work
-      - run: python3 tools/package.py pack kit parts work packages | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/package.py put signed work
+      - run: python3 tools/package.py pack parts work packages | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: packages
@@ -145,7 +140,7 @@ jobs:
         with:
           api-token: ${{ env.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: rife.cpp
+          project-slug: rife-kit
           signing-policy-slug: release-signing
           artifact-configuration-slug: installer
           github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
@@ -177,18 +172,18 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: '{packages,installer}'
+          pattern: '{packages,installer,page}'
           merge-multiple: true
           path: files
       - name: The draft, in place of an earlier one
         run: |
-          tag=$(python3 tools/package.py tag kit)
+          tag=$(python3 tools/package.py tag)
           releases() { gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$tag\" and .draft == $1) | .id"; }
           [ -z "$(releases false)" ] || { echo "$tag is published already: raise the version" >&2; exit 1; }
           earlier=$(releases true)
           # Every link of the notes has to lead to a file
-          grep -o "releases/download/[^)]*" docs/kit_release_notes.md | sort -u | while read -r link; do ls "files/${link#releases/download/$tag/}"; done
+          grep -o "releases/download/[^)]*" docs/release_notes.md | sort -u | while read -r link; do ls "files/${link#releases/download/$tag/}"; done
           (cd files && sha256sum -- * > ../sha256sum.txt) && mv sha256sum.txt files/
-          gh release create "$tag" files/* --draft --target "$GITHUB_SHA" --title "RIFE Kit ${tag#*v}" --notes-file docs/kit_release_notes.md
+          gh release create "$tag" files/* --draft --target "$GITHUB_SHA" --title "RIFE Kit ${tag#v}" --notes-file docs/release_notes.md
           # Only now, when the new one is complete
           for id in $earlier; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done

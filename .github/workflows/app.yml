@@ -1,10 +1,10 @@
-# The panel: tests on Linux and Windows, and the folders to ship. release.yml adds the program `rife` and its models.
+# The app: tests on Linux and Windows, and the folders to ship. kit.yml adds the engine.
 name: panel
 
 on:
   push:
     branches: [main]
-    paths: ["app/**", "players/mpv/**", "tools/ci.sh", ".github/workflows/app.yml"]
+    paths: ["app/**", engine.json, "tools/ci.sh", ".github/workflows/app.yml"]
   workflow_dispatch:
   workflow_call:
 
@@ -54,17 +54,18 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@v7
+      - run: python3 tools/engine.py get source
       - uses: actions/cache@v6
         id: cache
         with:
           path: mpv
-          key: mpv-windows-${{ hashFiles('players/mpv/patches/*', 'players/mpv/*.sh', 'players/mpv/*.txt', 'players/mpv/*.yml', 'include/rife.h') }}
+          key: mpv-windows-${{ hashFiles('engine/source/players/mpv/**', 'engine/source/include/rife.h') }}
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: mamba-org/setup-micromamba@v3
         with:
-          environment-file: players/mpv/environment.yml
+          environment-file: engine/source/players/mpv/environment.yml
       - if: steps.cache.outputs.cache-hit != 'true'
-        run: players/mpv/build_windows.sh "$RUNNER_TEMP/mpv" mpv
+        run: engine/source/players/mpv/build_windows.sh "$RUNNER_TEMP/mpv" mpv
       - uses: actions/upload-artifact@v7
         with:
           name: mpv-windows-x64
@@ -90,6 +91,7 @@ jobs:
         with:
           name: mpv-windows-x64
           path: app/build/mpv
+      - run: python ../tools/engine.py get source
       - run: flutter test
       - name: The panel with real videos and the ffmpeg that ships
         shell: bash
@@ -145,6 +147,7 @@ jobs:
           channel: stable
           cache: true
       - run: sudo apt-get update && sudo apt-get install -y clang cmake ffmpeg libgtk-3-dev ninja-build pkg-config xvfb
+      - run: python3 ../tools/engine.py get source
       - run: ../tools/ci.sh panel
       - run: ../tools/ci.sh page
       - run: |

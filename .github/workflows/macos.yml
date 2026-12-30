@@ -3,7 +3,7 @@ name: macos
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'players/mpv/**', include/rife.h, .github/workflows/macos.yml]
+    paths: ['app/**', engine.json, .github/workflows/macos.yml]
   workflow_dispatch:
 concurrency:
   group: macos-${{ github.ref }}
@@ -20,11 +20,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - run: python3 tools/engine.py get source
       - uses: actions/cache@v6
         id: cache
         with:
           path: player
-          key: player-macos-${{ hashFiles('players/mpv/patches/*', 'players/mpv/build_macos.sh', 'players/mpv/sources.*', 'include/rife.h') }}
+          key: player-macos-${{ hashFiles('engine/source/players/mpv/**', 'engine/source/include/rife.h') }}
       # The parts that are built already, for a run after one that failed or changed something later
       - uses: actions/cache/restore@v6
         if: steps.cache.outputs.cache-hit != 'true'
@@ -36,7 +37,7 @@ jobs:
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
           uv tool install -q meson==1.12.0
-          players/mpv/build_macos.sh "$PWD/work" player
+          engine/source/players/mpv/build_macos.sh "$PWD/work" player
       - uses: actions/cache/save@v6
         if: failure()
         with:
@@ -94,9 +95,9 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           chmod +x player/bin/*
-          mkdir -p build/models && gh release download models-20261230 -D build/models -p rife-4.25-lite-enhanced-20261223.gguf
-          gh release download models-20261226 -D build/models -p tears-of-steel.mp4
-          app/tool/build_macos.sh player build/models/rife-4.25-lite-enhanced-20261223.gguf build/models/tears-of-steel.mp4
+          mkdir -p build/models && python3 tools/engine.py get source program-linux-x64
+          gh release download models-20261226 -R playeriv65/rife.cpp -D build/models -p tears-of-steel.mp4
+          app/tool/build_macos.sh player engine/program-linux-x64/models/rife-4.25-lite-enhanced.gguf build/models/tears-of-steel.mp4
           du -sm "app/build/macos/Build/Products/Release/RIFE Kit.app/Contents"/{Frameworks,Resources/*,MacOS}
       - uses: actions/upload-artifact@v7
         with:

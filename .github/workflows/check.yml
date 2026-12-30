@@ -1,0 +1,33 @@
+# What every change has to pass, a few minutes; the packages for all systems: app.yml, macos.yml, kit.yml
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.7"
+          channel: stable
+          cache: true
+      - run: python3 tools/engine.py get npm source
+      - run: tools/ci.sh lint
+      - run: tools/ci.sh test
+      - run: tools/ci.sh web
+      - run: tools/ci.sh app

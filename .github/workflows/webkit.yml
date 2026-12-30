@@ -1,4 +1,4 @@
-# RIFE Kit as a web page in Safari on a Mac, started by hand (web/tests/webkit.mjs): after a change of the kernels or of Slang, whose WGSL Chrome may take and
+# RIFE Kit as a web page in Safari on a Mac, started by hand (web/tests/webkit.mjs): after a change of the engine's kernels or of its Slang, whose WGSL Chrome may take and
 # Safari refuse
 name: webkit
 on:
@@ -16,9 +16,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - run: python3 tools/engine.py get npm source
       - name: Models and demo
         run: |
-          for tag in $(jq -r '.models[].url | split("/")[-2]' models/models.json | sort -u) $(sed -n 's/^  DEMO: \([^ ]*\).*/\1/p' .github/workflows/kit.yml); do gh release download "$tag" --dir "releases/$tag"; done
+          for tag in $(jq -r '.models[].url | split("/")[-2]' engine/source/models/models.json | sort -u) models-20261226; do gh release download "$tag" -R playeriv65/rife.cpp --dir "releases/$tag"; done
           echo "FLUTTER_VERSION=$(sed -n 's/.*FLUTTER_VERSION: "\(.*\)"/\1/p' .github/workflows/app.yml)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -27,12 +28,7 @@ jobs:
       - uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: The engine for browsers
-        run: |
-          git clone -q --depth 1 https://github.com/emscripten-core/emsdk && emsdk/emsdk install 7.0.5 > /dev/null && emsdk/emsdk activate 7.0.5 && source emsdk/emsdk_env.sh
-          cmake -S . -B build # downloads Slang and the headers of Vulkan
-          export RIFE_SLANGC=$(ls "$PWD"/build/_downloads/slang-*/bin/slangc) RIFE_VULKAN_HEADERS=$(ls -d "$PWD"/build/_downloads/vulkan-headers-*/*/include) RIFE_EMCC=em++
-          cd web && npm ci && npm run build && npm test
+      - run: cd web && npm ci && npm run build && npm test
       - run: app/tool/build_web.sh releases page
       - uses: actions/upload-artifact@v7
         with:
