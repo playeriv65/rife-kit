@@ -2,9 +2,9 @@
 
 [中文](README.zh.md)
 
-New frames for videos: 24 frames per second play as 60, and clips become slow motion. For Windows, Linux and Android, and in the browser.
+The all-in-one kit for RIFE video frame interpolation: watch films with new frames, convert videos, and add interpolation to the player you already use. For Windows, Linux, Android and the browser.
 
-RIFE Kit is a window for the engine [rife.cpp](https://github.com/playeriv65/rife.cpp), which runs the neural network [RIFE](https://github.com/hzwer/Practical-RIFE) on your GPU.
+RIFE Kit runs on the inference engine [rife.cpp](https://github.com/playeriv65/rife.cpp), which interpolates in real time even on integrated GPUs and phones.
 
 <img alt="The player with a film, its frame rate raised from 24 to 60" src="docs/images/player.jpg" width="800">
 
@@ -14,21 +14,38 @@ RIFE Kit is a window for the engine [rife.cpp](https://github.com/playeriv65/rif
 
 There is no release yet. [In the browser](https://rifecpp.playeriv65.com/kit/) it runs without installation, in Chrome and others with WebGPU.
 
-## What is in it
+## See what the engine can do
 
-- **Player**: open a film and it plays with new frames; nothing to set up. The picture is that of [mpv](https://mpv.io), so it plays what mpv plays and knows mpv's keys.
-- **Tools**: frame interpolation and slow motion make new files from yours; compare shows a video and its result together.
-- **This device**: how fast your GPU is at 1080p, 1440p and 4K, and which levels smooth, balanced and quality are on it.
-- **Videos in web pages**: an extension for Chrome and Edge, and a browser in the app for Android.
-- **Other players**: one button puts the engine into mpv-lazy, a portable mpv or PotPlayer, and takes it out again (Windows).
+- **Player**: open a film and it plays with new frames, at the level that suits your GPU. Built on [mpv](https://mpv.io), with its formats and its keys.
+- **Speed test**: how fast your GPU is at 1080p, 1440p and 4K.
+- **Compare**: the same video with new frames on the left, and on the right the original, optical flow (DIS) or motion compensation as in TV chips (MEMC, from published papers).
+- **Convert**: save a video with a higher frame rate or as slow motion.
 
-A short demo comes along: new frames on the left, and on the right the film as it is, optical flow (DIS) or motion compensation as in TV chips (MEMC, from published papers).
+## Add it to the player you already use
 
-It has run on NVIDIA under Linux, on a Radeon 780M under Windows and on a OnePlus 15. On Linux it uses the mpv (0.40 or newer) and ffmpeg of the system.
+On Windows, one button sets up interpolation in these players, and another takes it out again:
+
+- mpv-lazy
+- portable mpv
+- PotPlayer
+
+Want another program supported? [Open an issue](https://github.com/playeriv65/rife-kit/issues).
+
+## Try new uses
+
+- **Videos on the web**: an extension for Chrome and Edge interpolates online videos in real time.
+- **Phones**: the Android app has a browser of its own, and the phone's GPU interpolates the videos in it.
+- **No installation**: the [web version](https://rifecpp.playeriv65.com/kit/) runs in the browser.
+
+Ideas for other uses are welcome, as an issue or a pull request.
+
+## Tested devices
+
+NVIDIA GPUs on Linux, a Radeon 780M on Windows, and a OnePlus 15. On Linux it uses the system's mpv (0.40 or newer) and ffmpeg.
 
 ## Privacy
 
-Videos stay on your computer, and nothing is sent before you say yes: [what a report contains](docs/code_signing.md#privacy).
+Videos are processed on your device only. Speed test results and error reports are sent only if you agree: [what is sent](docs/code_signing.md#privacy).
 
 ## Build
 

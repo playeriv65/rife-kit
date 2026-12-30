@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-给视频补帧：24 帧的影片按 60 帧播放，也能做慢动作。支持 Windows、Linux、Android 和浏览器。
+RIFE 视频补帧的一站式解决方案：看视频、处理视频、给已有的播放器加上补帧，都在这里完成。支持 Windows、Linux、Android 和浏览器。
 
-RIFE Kit 是引擎 [rife.cpp](https://github.com/playeriv65/rife.cpp) 的图形界面，用你的显卡运行神经网络 [RIFE](https://github.com/hzwer/Practical-RIFE)。
+RIFE Kit 使用推理引擎 [rife.cpp](https://github.com/playeriv65/rife.cpp)，核显和手机也能实时补帧。
 
 <img alt="播放器正在播放一部电影，帧率从 24 补到 60" src="docs/images/player.zh.jpg" width="800">
 
@@ -12,23 +12,40 @@ RIFE Kit 是引擎 [rife.cpp](https://github.com/playeriv65/rife.cpp) 的图形�
 
 ## 下载
 
-还没有发布安装包。[网页版](https://rifecpp.playeriv65.com/kit/)不用安装，用 Chrome 等支持 WebGPU 的浏览器打开就行。
+安装包尚未发布。可以先使用[网页版](https://rifecpp.playeriv65.com/kit/)，需要 Chrome 等支持 WebGPU 的浏览器。
 
-## 功能
+## 体验引擎
 
-- **播放器**：打开影片就边放边补帧，不用设置。画面由 [mpv](https://mpv.io) 播放，mpv 能放的它都能放，按键也和 mpv 一样。
-- **工具**：补帧和慢动作把视频做成新文件，对比把原视频和结果放在一起看。
-- **本机**：你的显卡在 1080p、1440p 和 4K 下有多快，流畅、平衡、画质各用哪一级。
-- **网页视频**：Chrome 和 Edge 用插件，Android 版自带浏览器。
-- **接入其他播放器**：一个按钮把引擎装进 mpv-lazy、便携版 mpv 或 PotPlayer，也能还原（Windows）。
+- **播放器**：打开影片即可实时补帧，自动选择适合你 GPU 的档位。基于 [mpv](https://mpv.io)，支持的格式和快捷键与 mpv 一致。
+- **测速**：查看你的 GPU 在 1080p、1440p 和 4K 下的速度。
+- **对比**：同一段视频，左边补帧，右边是原片、光流法（DIS）或电视芯片采用的运动补偿（MEMC，按公开论文实现）。
+- **转换**：把视频补帧或制作成慢动作，保存为新文件。
 
-自带一小段演示：左边补帧，右边是原片、光流法（DIS）或电视芯片那类运动补偿（MEMC，按公开论文实现）。
+## 一键接入已有的播放器
 
-在 Linux 上的 NVIDIA 显卡、Windows 上的 Radeon 780M 和一加 15 上运行过。Linux 版使用系统里的 mpv（0.40 或更新）和 ffmpeg。
+在 Windows 上，点击一个按钮即可为以下播放器装好补帧，也可以随时还原：
+
+- mpv-lazy（mpv 懒人包）
+- 便携版 mpv
+- PotPlayer
+
+希望支持其他软件，请[提交 issue](https://github.com/playeriv65/rife-kit/issues)。
+
+## 探索新的场景
+
+- **网页视频**：Chrome 和 Edge 扩展，在线视频也能实时补帧。
+- **手机**：Android 应用自带浏览器，网页视频由手机 GPU 实时补帧。
+- **无需安装**：[网页版](https://rifecpp.playeriv65.com/kit/)直接在浏览器中运行。
+
+有新的想法，欢迎提交 issue 或 PR。
+
+## 已测试的设备
+
+Linux 上的 NVIDIA GPU、Windows 上的 Radeon 780M、一加 15。Linux 版使用系统自带的 mpv（0.40 或更新版本）和 ffmpeg。
 
 ## 隐私
 
-视频不会离开你的电脑，你同意之前什么都不发送：[报告里有什么](docs/code_signing.md#privacy)。
+视频只在本地处理。测速结果和错误报告仅在你同意后发送：[发送的内容](docs/code_signing.md#privacy)。
 
 ## 编译
 
