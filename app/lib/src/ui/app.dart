@@ -7,6 +7,7 @@ import '../model/comparison.dart';
 import '../model/found_browser.dart';
 import '../ports/browsers.dart';
 import '../ports/comparison_store.dart';
+import '../ports/computer.dart';
 import '../ports/files.dart';
 import '../ports/handheld.dart';
 import '../ports/player.dart';
@@ -16,8 +17,12 @@ import '../ports/app_window.dart';
 import '../state/browser_extension.dart';
 import '../state/browsing.dart';
 import '../state/catalog.dart';
+import '../state/consent.dart';
 import '../state/demo_comparison.dart';
 import '../state/devices.dart';
+import '../state/engine_updates.dart';
+import '../state/error_reports.dart';
+import '../state/idle.dart';
 import '../state/job_queue.dart';
 import '../state/log.dart';
 import '../state/models.dart';
@@ -91,6 +96,12 @@ class PanelApp extends StatefulWidget {
 
   /// See [Reporter].
   final Future<String> Function()? videosOfPages;
+
+  /// Whether the engine can be replaced by a newer one beside it.
+  final bool updatesEngine;
+
+  /// See [Idle].
+  final Computer? computer;
   const PanelApp({
     super.key,
     required this.rife,
@@ -117,6 +128,8 @@ class PanelApp extends StatefulWidget {
     this.system = '',
     this.reportAsked,
     this.videosOfPages,
+    this.updatesEngine = false,
+    this.computer,
   });
 
   @override
@@ -133,7 +146,19 @@ class _PanelAppState extends State<PanelApp> {
     widget.preferences,
     () async => (await _catalog).reload(widget.rife, 'model.list'),
   );
-  late final _devices = Devices(widget.rife, widget.preferences, _models, onTested: (test) => _speeds?.tested(test));
+  late final Idle _idle = Idle(
+    widget.computer,
+    () => _playback.asked != null || _queue.unfinished > 0 || _tuning?.progress != null || _devices.busy,
+  );
+  late final _devices = Devices(
+    widget.rife,
+    widget.preferences,
+    _models,
+    onTested: (test) => _speeds?.tested(test),
+    idle: _idle,
+  );
+  late final _consent = Consent(widget.preferences);
+  late final _updates = widget.updatesEngine ? EngineUpdates(widget.rife, widget.preferences, _idle, widget.log) : null;
   late final _tuning = widget.browser ? null : Tuning(widget.rife, widget.preferences, _models, _devices);
   late final _players = widget.setsUpPlayers ? Players(widget.rife, _models, _devices.speedTest) : null;
   late final _browserExtension = switch (widget.browsers) {
@@ -178,6 +203,7 @@ class _PanelAppState extends State<PanelApp> {
   late final SpeedReports? _speeds = switch (widget.reports) {
     final reports? => SpeedReports(
       reports,
+      _consent,
       widget.preferences,
       _devices,
       program: 'RIFE Kit $version',
@@ -186,12 +212,23 @@ class _PanelAppState extends State<PanelApp> {
     ),
     null => null,
   };
+  late final _errors = switch (_reporter) {
+    final reporter? => ErrorReports(reporter, _consent, widget.preferences),
+    null => null,
+  };
   late final AppLifecycleListener _lifecycle;
+
+  /// What needs the GPU ends the trial of an engine.
+  void _worked() {
+    if (_playback.asked != null || _queue.unfinished > 0) _updates?.interrupt();
+  }
 
   @override
   void initState() {
     super.initState();
     if (widget.video case final video?) _playback.open(video);
+    _updates?.start();
+    Listenable.merge([_playback, _queue]).addListener(_worked);
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _playback.hide();
@@ -203,6 +240,7 @@ class _PanelAppState extends State<PanelApp> {
       },
       onExitRequested: () async {
         _models.cancelAll();
+        _updates?.interrupt();
         _comparison?.end();
         _tuning?.cancel();
         await (_queue.cancelAll(), _playback.quit()).wait;
@@ -215,6 +253,9 @@ class _PanelAppState extends State<PanelApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _idle.dispose();
+    _updates?.dispose();
+    _speeds?.dispose();
     _queue.dispose();
     _comparison?.dispose();
     _playback.dispose();
@@ -223,6 +264,7 @@ class _PanelAppState extends State<PanelApp> {
     _browserExtension?.dispose();
     _devices.dispose();
     _models.dispose();
+    _consent.dispose();
     super.dispose();
   }
 
@@ -255,6 +297,8 @@ class _PanelAppState extends State<PanelApp> {
     child: Reporting(
       reporter: _reporter,
       speeds: _speeds,
+      errors: _errors,
+      consent: _consent,
       files: widget.files,
       child: HomePage(
         rife: widget.rife,
@@ -269,11 +313,13 @@ class _PanelAppState extends State<PanelApp> {
         comparison: _comparison,
         devices: _devices,
         tuning: _tuning,
+        updates: _updates,
         players: _players,
         browserExtension: _browserExtension,
         browserParts: widget.browserParts,
         sections: _sections,
         start: widget.video == null ? Section.startOf(widget.preferences, _sections) : Section.player,
+        opensFilm: widget.video != null,
         barBelow: widget.browser || widget.handheld != null,
         browser: widget.browser,
         extension: widget.extension,

@@ -159,7 +159,7 @@ const TESTS = {
     const app = await open(`${receiver}; ${refusing("d.label.startsWith('b4_')")}`);
     await app.sees('可以运行 RIFE');
     await app.tap('测速');
-    await app.sees('不发送', 300); // the question about the results stands before the page
+    await app.sees('重新测速', 300);
     await app.page.send('Page.navigate', { url: `${home}data/kit/index.html?log` });
     await app.ready();
     await app.sees('重新测速'); // the page knows its GPU
@@ -185,14 +185,13 @@ const TESTS = {
     assert.doesNotMatch(log, /localhost/);
     return app;
   },
-  // What a speed test found goes only after a yes, then each time; the page needs RIFE_REPORTS_ADDRESS too
+  // What a speed test found goes only after a yes in the settings, then each time; the page needs RIFE_REPORTS_ADDRESS too
   async speed() {
     const app = await open(receiver);
     await app.page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 2400, deviceScaleFactor: 1, mobile: true });
     await app.sees('可以运行 RIFE');
     await app.tap('测速');
-    await app.sees('不发送', 100);
-    await app.shot('phone_9_question');
+    await app.sees('重新测速', 100);
     assert.equal(await app.page.evaluate('window.report'), undefined);
     const sent = async () => {
       await app.until('window.report', 'what was found', 300);
@@ -203,9 +202,11 @@ const TESTS = {
       assert(report.sizes[0].items[0].gpu_mean_ms > 0 && !('log' in report));
       return report;
     };
-    await app.tap('发送');
+    await app.tap('设置');
+    await app.tap('发送测速结果');
+    await app.shot('phone_9_settings');
     console.log(JSON.stringify(await sent()));
-    assert(!(await app.page.evaluate(app.place('不发送'))));
+    await app.tap('本机');
     await app.tap('重新测速');
     await sent();
     return app;

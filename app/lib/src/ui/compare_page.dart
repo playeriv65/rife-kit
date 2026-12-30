@@ -123,8 +123,7 @@ class _ViewerState extends State<_Viewer> {
     }
   }
 
-  void _offerReport(RifeException error) =>
-      ReportDialogs.of(context)?.failed(error.code, errorText(L10n.of(context), error));
+  void _offerReport(RifeException error) => ReportDialogs.of(context)?.failed(error.code);
 
   @override
   void dispose() {

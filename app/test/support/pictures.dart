@@ -21,7 +21,8 @@ Future<void> loadFonts() async {
       'MaterialIcons',
       '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     ),
-    if (Platform.environment['CJK_FONT'] case final font?) ('Noto Sans CJK SC', font),
+    // The first name of the theme: before a later one comes the font of the tests, which has boxes for some signs
+    if (Platform.environment['CJK_FONT'] case final font?) ('Microsoft YaHei UI', font),
   ]) {
     final bytes = ByteData.sublistView(File(file).readAsBytesSync());
     await (FontLoader(name)..addFont(Future.value(bytes))).load();

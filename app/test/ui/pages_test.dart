@@ -275,6 +275,7 @@ void main() {
             ),
           ),
         );
+        if (kind != _Kind.browser) await look('first start');
         await look('device');
         final device = find.byIcon(Icons.memory), player = find.byIcon(Icons.play_circle_outline);
         final tools = find.byIcon(Icons.grid_view), settings = find.byIcon(Icons.settings_outlined);
@@ -284,14 +285,12 @@ void main() {
         await look('player, measuring', () => tap(player));
         await look('device again', () => tap(device));
         if (rife.speedTests.last.aborted) await look('device, asked', () => tap(find.text(l10n.measure)));
-        await look('question about the times', () async => rife.speedTests.last.finishTest());
-        await look('device, measured');
+        await look('device, measured', () async => rife.speedTests.last.finishTest());
         await look('device, end', end);
         await look('device, copied', () => tap(find.text(l10n.copyForIssue)));
         await scroll();
         await look('device, slower', () => tap(find.text(l10n.measureAgain)));
-        await look('question', () async => rife.speedTests.last.fail('device_failed'));
-        await look('device, failed');
+        await look('device, failed', () async => rife.speedTests.last.fail('device_failed'));
         await look('report', () async => asked.add((about: 'device', closed: () {})));
 
         await look('player, failed', () => tap(player));

@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../model/network.dart';
+import '../state/engine_updates.dart';
 import '../state/models.dart';
 import '../state/playback.dart';
 import '../state/preferences.dart';
 import '../state/tuning.dart';
 import 'about.dart';
+import 'consent_parts.dart';
+import 'engine_switch.dart';
 import 'home_page.dart';
 import 'labels.dart';
 import 'report.dart';
 import 'room.dart';
-import 'speed_switch.dart';
 
 /// The language, and the networks that make new frames: which one the player uses, and more of them to download.
 class SettingsPage extends StatefulWidget {
@@ -20,6 +22,9 @@ class SettingsPage extends StatefulWidget {
 
   /// null in a browser.
   final Tuning? tuning;
+
+  /// null where the engine comes with the program only.
+  final EngineUpdates? updates;
 
   /// Whether the demo film is there.
   final bool demo;
@@ -38,6 +43,7 @@ class SettingsPage extends StatefulWidget {
     required this.models,
     required this.preferences,
     required this.tuning,
+    required this.updates,
     required this.demo,
     required this.browser,
     required this.phone,
@@ -115,7 +121,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Align(alignment: Alignment.centerLeft, child: ReportButton.filled(open, label)),
               ),
             ),
-            const SpeedSwitch(),
+            const SizedBox(height: 12),
+            const ConsentSwitches(),
+            if (widget.updates case final updates?) EngineSwitch(updates),
             // Of the extension, chosen in the popup of its button; what is left here is what its service worker registers (web/extension/background.js)
             if (widget.preferences['sites'] case final Map<String, Object?> sites when sites.isNotEmpty) ...[
               const SizedBox(height: 28),

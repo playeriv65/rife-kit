@@ -1,16 +1,20 @@
-// "Send report": where it is offered, when a dialog asks by itself, what goes along, and that nothing goes without the click.
+// "Send report": where it is offered, what goes along, and that nothing goes without the click or, by itself, without the yes of the first start.
 
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rife_panel/src/model/player_status.dart';
 import 'package:rife_panel/src/ports/player.dart';
+import 'package:rife_panel/src/state/consent.dart';
+import 'package:rife_panel/src/state/devices.dart';
+import 'package:rife_panel/src/state/error_reports.dart';
 import 'package:rife_panel/src/state/log.dart';
 import 'package:rife_panel/src/state/logged_rife.dart';
+import 'package:rife_panel/src/state/models.dart';
 import 'package:rife_panel/src/state/preferences.dart';
+import 'package:rife_panel/src/state/reporter.dart';
 import 'package:rife_panel/src/ui/app.dart';
 import 'package:rife_panel/src/ui/report.dart';
 
@@ -47,6 +51,7 @@ void main() {
       ],
       'smooth': true,
       'secret': 'x',
+      'asked': true,
     });
   });
 
@@ -97,13 +102,6 @@ void main() {
   Future<void> report(WidgetTester tester, PlayerStatus status) async {
     player.status!.add(status);
     await tester.pumpAndSettle();
-  }
-
-  /// The person closes the film.
-  Future<void> closeFilm(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.arrow_back));
-    await tester.pump();
-    await report(tester, const PlayerStatus());
   }
 
   testWidgets('from the page about the device to the issue', (tester) async {
@@ -173,84 +171,66 @@ void main() {
     expect(find.text('K7Q2MX'), findsOneWidget);
   });
 
-  group('after a start that did not come to its end', () {
-    const crashed = 'RIFE Kit did not close properly last time.';
-    setUp(() => Log(lines).start('before'));
+  group('with a yes to error reports', () {
+    setUp(() => store.values['sendErrors'] = true);
 
-    testWidgets('a dialog asks once', (tester) async {
-      await open(tester);
-      expect(find.widgetWithText(Dialog, crashed), findsOneWidget);
-      await tap(tester, 'No thanks');
-      expect(find.text(crashed), findsNothing);
-      expect(reports.sent, isEmpty);
+    testWidgets('an error goes by itself, once a day, cleaned, and without the sites of web pages', (tester) async {
+      await open(tester, video: _film, videos: 'site: www.example.com');
+      await report(tester, plays);
+      player.status!.addError(const PlayerException('not_smooth', 'no filter for $_film'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      final sent = reports.sent.single;
+      expect((sent['about'], sent['automatic']), ('not_smooth', true));
+      final text = jsonEncode(sent);
+      for (final piece in ['活着', 'Wang', 'To Live', 'example.com']) {
+        expect(text, isNot(contains(piece)));
+      }
+      Log(lines).end();
+      await open(tester, video: _film);
+      player.status!.addError(const PlayerException('not_smooth', 'no filter'));
+      await tester.pumpAndSettle();
+      expect(reports.sent, hasLength(1));
     });
 
-    testWidgets('and leads to the report', (tester) async {
+    testWidgets('a start that did not come to its end is one', (tester) async {
+      Log(lines).start('before');
       await open(tester);
-      await tap(tester, 'Send report');
-      expect(find.text(crashed), findsNothing);
-      expect(reports.sent, isEmpty);
-      await tap(tester, 'Send');
       expect(reports.sent.single['about'], 'crash');
     });
 
-    testWidgets('what was asked for comes first, and one after the other', (tester) async {
-      asked.add((about: 'log', closed: () {}));
+    testWidgets('one that did not arrive goes at the next start', (tester) async {
+      Log(lines).start('before');
+      reports.failure = 'no_connection';
       await open(tester);
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(find.text(crashed), findsNothing);
-      await tap(tester, 'Cancel');
-      expect(find.widgetWithText(Dialog, crashed), findsOneWidget);
-    });
-
-    testWidgets('a film comes first, also when it is paused or at its end', (tester) async {
-      await open(tester, video: _film);
-      expect(find.byType(Dialog), findsNothing);
-      for (final status in [
-        plays,
-        const PlayerStatus(address: _film, width: 1920, height: 1080, position: Duration(seconds: 1), paused: true),
-        const PlayerStatus(address: _film, width: 1920, height: 1080, ended: true),
-      ]) {
-        await report(tester, status);
-        expect(find.byType(Dialog), findsNothing);
-      }
-      await closeFilm(tester);
-      expect(find.widgetWithText(Dialog, crashed), findsOneWidget);
-      expect(reports.sent, isEmpty);
-    });
-
-    testWidgets('a film that is opened from outside takes the place of the question, which comes back', (tester) async {
+      reports.failure = null;
       await open(tester);
-      expect(find.widgetWithText(Dialog, crashed), findsOneWidget);
-      handed.add(_film);
-      await tester.pumpAndSettle();
-      await report(tester, plays);
-      expect(find.byType(Dialog), findsNothing);
-      await closeFilm(tester);
-      expect(find.widgetWithText(Dialog, crashed), findsOneWidget);
-      await tap(tester, 'No thanks');
-      expect(find.byType(Dialog), findsNothing);
-    });
-
-    testWidgets('a film that is open until the program ends leaves the question to the next start', (tester) async {
-      await open(tester, video: _film);
-      await report(tester, plays);
-      Log(lines).end();
-      await open(tester);
-      expect(find.widgetWithText(Dialog, crashed), findsOneWidget);
-      await tap(tester, 'No thanks');
-      Log(lines).end();
-      await open(tester);
-      expect(find.byType(Dialog), findsNothing, reason: 'asked once');
+      expect(reports.sent.single['about'], 'crash');
     });
   });
 
-  testWidgets('no question after a start that ended', (tester) async {
-    Log(lines)
-      ..start('before')
-      ..end();
-    await open(tester);
-    expect(find.byType(Dialog), findsNothing);
+  test('three a day, the same once, and nothing that a person can mend', () async {
+    var now = DateTime(2026, 12, 30, 12);
+    final preferences = await Preferences.load(MemoryStore({'sendErrors': true}));
+    final models = Models(rife, preferences, () {});
+    final reporter = Reporter(
+      reports,
+      Log(lines)..start('test'),
+      preferences,
+      Devices(rife, preferences, models),
+      program: 'RIFE Kit',
+      platform: 'windows',
+      system: 'windows 11',
+    );
+    ErrorReports start() => ErrorReports(reporter, Consent(preferences), preferences, clock: () => now);
+    final first = start();
+    for (final code in ['disk_full', 'a', 'a', 'b', 'c', 'd']) {
+      await first.failed(code);
+    }
+    expect([for (final sent in reports.sent) sent['about']], ['a', 'b', 'c']);
+    now = now.add(const Duration(days: 1));
+    await start().failed('a');
+    expect(reports.sent, hasLength(4));
   });
 
   testWidgets('a player that crashed', (tester) async {
@@ -264,114 +244,6 @@ void main() {
     await tap(tester, 'Close');
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('Send report'), findsOneWidget, reason: 'the way back to it');
-  });
-
-  testWidgets('a speed test that failed, once per start, on a small phone by keyboard', (tester) async {
-    await open(tester, size: const Size(320, 568));
-    rife.speedTests.last.fail('device_failed');
-    await tester.pumpAndSettle();
-    final dialog = find.byType(Dialog);
-    expect(find.descendant(of: dialog, matching: find.textContaining('GPU')), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(dialog, findsNothing);
-    await tap(tester, 'Measure');
-    rife.speedTests.last.fail('device_failed');
-    await tester.pumpAndSettle();
-    expect(dialog, findsNothing);
-    await tap(tester, 'Measure');
-    rife.speedTests.last.fail('wrong_picture');
-    await tester.pumpAndSettle();
-    expect(dialog, findsOneWidget);
-  });
-
-  group('new frames that fail', () {
-    const paused = PlayerStatus(
-      address: _film,
-      width: 1920,
-      height: 1080,
-      position: Duration(seconds: 1),
-      paused: true,
-    );
-    Future<void> fail(WidgetTester tester) async {
-      await open(tester, video: _film);
-      await report(tester, plays);
-      player.status!.addError(const PlayerException('not_smooth', 'no filter'));
-      await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
-      await report(tester, paused);
-      expect(find.byType(Dialog), findsNothing);
-    }
-
-    testWidgets('are asked about when the film is closed, and the space key is that of the film', (tester) async {
-      await fail(tester);
-      player.commands.clear();
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
-      expect(player.commands, isNotEmpty);
-      await closeFilm(tester);
-      expect(find.byType(Dialog), findsOneWidget);
-      await tap(tester, 'Close');
-      expect(find.byType(Dialog), findsNothing);
-      expect(reports.sent, isEmpty);
-    });
-
-    testWidgets('are asked about at the next start, before a film', (tester) async {
-      await fail(tester);
-      Log(lines).end();
-      await open(tester);
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(reports.sent, isEmpty);
-      await tap(tester, 'Send report');
-      await tap(tester, 'Send');
-      expect(reports.sent.single['about'], 'not_smooth');
-      await tap(tester, 'Close');
-      Log(lines).end();
-      await open(tester);
-      expect(find.byType(Dialog), findsNothing);
-    });
-
-    testWidgets('or behind the film with which that start begins', (tester) async {
-      await fail(tester);
-      Log(lines).end();
-      await open(tester, video: _film);
-      await report(tester, plays);
-      expect(find.byType(Dialog), findsNothing);
-      await closeFilm(tester);
-      expect(find.byType(Dialog), findsOneWidget);
-      await tap(tester, 'Close');
-      expect(find.byType(Dialog), findsNothing);
-    });
-  });
-
-  testWidgets('conversions: nothing for what a person can mend, one dialog after the other for the rest', (
-    tester,
-  ) async {
-    await open(tester);
-    rife.speedTests.last.finishTest();
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    await tap(tester, 'Tools');
-    await tap(tester, 'Frame interpolation');
-    files.next = ['/v/a.mp4', '/v/b.mp4', '/v/c.mp4', '/v/d.mp4'];
-    await tester.tap(find.text('Choose files'));
-    // The bar of the job that runs never settles
-    Future<void> settle() async {
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-    }
-
-    await settle();
-    for (final code in ['disk_full', 'device_failed', 'device_failed', 'no_encoder']) {
-      rife.runs.last.fail(code);
-      await settle();
-      expect(find.byType(Dialog), code == 'disk_full' ? findsNothing : findsOneWidget);
-    }
-    await tap(tester, 'Close');
-    expect(find.byType(Dialog), findsOneWidget);
-    await tap(tester, 'Close');
-    expect(find.byType(Dialog), findsNothing);
   });
 
   testWidgets('from the log over a web page', (tester) async {
@@ -407,7 +279,6 @@ void main() {
     await tap(tester, Icons.memory);
     rife.speedTests.last.fail('device_failed');
     await tester.pumpAndSettle();
-    await tap(tester, 'Close');
     await tap(tester, Icons.settings_outlined);
     await tap(tester, 'Send report');
     await tap(tester, 'Send');
@@ -416,8 +287,6 @@ void main() {
     await tap(tester, Icons.memory);
     await tap(tester, 'Measure');
     rife.speedTests.last.finishTest();
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     await tap(tester, 'Send report');
     await tap(tester, 'Send');

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../model/action.dart';
 import '../model/device.dart';
 import '../ports/rife.dart';
+import 'idle.dart';
 import 'models.dart';
 import 'preferences.dart';
 import 'speed_test.dart';
@@ -17,11 +18,14 @@ class Devices extends ChangeNotifier {
   final SpeedTest speedTest;
   final Map<Device, SpeedTest> _others = {};
 
-  /// A whole test has ended with results.
+  /// A test has ended with results.
   final void Function(SpeedTest test)? _onTested;
 
-  Devices(this._rife, this._preferences, this._models, {this._onTested})
-    : speedTest = SpeedTest(_rife, _preferences, _models, onTested: _onTested) {
+  /// See [SpeedTest].
+  final Idle? _idle;
+
+  Devices(this._rife, this._preferences, this._models, {this._onTested, this._idle})
+    : speedTest = SpeedTest(_rife, _preferences, _models, onTested: _onTested, idle: _idle) {
     _loading = _load();
     speedTest.addListener(_tested);
   }
@@ -59,9 +63,12 @@ class Devices extends ChangeNotifier {
       : _others.putIfAbsent(
           device,
           () =>
-              SpeedTest(_rife, _preferences, _models, device: device.id, onTested: _onTested)
+              SpeedTest(_rife, _preferences, _models, device: device.id, onTested: _onTested, idle: _idle)
                 ..addListener(notifyListeners),
         );
+
+  /// Whether one of them is being tested.
+  bool get busy => speedTest.progress != null || _others.values.any((test) => test.progress != null);
 
   /// That which [test] is about.
   Device? deviceOf(SpeedTest test) =>

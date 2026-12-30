@@ -1208,22 +1208,73 @@ class L10nEn extends L10n {
   String get errorDeviceBusy => 'Other programs are using the GPU. Nothing has changed; close them and try again.';
 
   @override
-  String get speedQuestion => 'Send these results to us, to help make it faster?';
-
-  @override
-  String get dontSend => 'No thanks';
-
-  @override
-  String get sendAlways => 'Send automatically from now on';
-
-  @override
-  String get speedContent => 'See what is sent';
-
-  @override
-  String get speedIsSent => 'Only this is sent: no log, no names of files, no addresses.';
+  String get helpImprove => 'Help improve RIFE Kit';
 
   @override
   String get sendSpeeds => 'Send speed test results';
+
+  @override
+  String get sendErrors => 'Send error reports';
+
+  @override
+  String get neverSent => 'File names, web addresses and what you watch are never included.';
+
+  @override
+  String get helpImproveAbout =>
+      'File names, web addresses and what you watch are never included. You can change this in the settings at any time.';
+
+  @override
+  String get goOn => 'Continue';
+
+  @override
+  String get engineCheck => 'The check only downloads a list of versions and sends nothing about you.';
+
+  @override
+  String get sentContent => 'See what is sent';
+
+  @override
+  String get speedResults => 'Speed test results';
+
+  @override
+  String get errorReport => 'Error report';
+
+  @override
+  String get updateEngine => 'Update the engine automatically';
+
+  @override
+  String engineVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String engineUpdated(String before, String version) {
+    return 'Updated from $before to $version';
+  }
+
+  @override
+  String engineNextStart(String version) {
+    return '$version is ready and will be used the next time RIFE Kit starts';
+  }
+
+  @override
+  String engineWrong(String version, String before) {
+    return '$version computed a wrong picture on this computer; $before stays in use';
+  }
+
+  @override
+  String engineSlower(String version, String before) {
+    return '$version is slower on this computer; $before stays in use';
+  }
+
+  @override
+  String engineFailed(String version, String before) {
+    return '$version does not run on this computer; $before stays in use';
+  }
+
+  @override
+  String engineTimes(String before, String after) {
+    return 'A new 1080p frame: $before → $after ms';
+  }
 
   @override
   String get sendReport => 'Send report';
@@ -1273,9 +1324,6 @@ class L10nEn extends L10n {
 
   @override
   String get openIssue => 'Open an issue';
-
-  @override
-  String get crashed => 'RIFE Kit did not close properly last time.';
 
   @override
   String get setUpPlayers => 'Set up players';

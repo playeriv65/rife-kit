@@ -2240,41 +2240,113 @@ abstract class L10n {
   /// **'Other programs are using the GPU. Nothing has changed; close them and try again.'**
   String get errorDeviceBusy;
 
-  /// No description provided for @speedQuestion.
+  /// No description provided for @helpImprove.
   ///
   /// In en, this message translates to:
-  /// **'Send these results to us, to help make it faster?'**
-  String get speedQuestion;
-
-  /// No description provided for @dontSend.
-  ///
-  /// In en, this message translates to:
-  /// **'No thanks'**
-  String get dontSend;
-
-  /// No description provided for @sendAlways.
-  ///
-  /// In en, this message translates to:
-  /// **'Send automatically from now on'**
-  String get sendAlways;
-
-  /// No description provided for @speedContent.
-  ///
-  /// In en, this message translates to:
-  /// **'See what is sent'**
-  String get speedContent;
-
-  /// No description provided for @speedIsSent.
-  ///
-  /// In en, this message translates to:
-  /// **'Only this is sent: no log, no names of files, no addresses.'**
-  String get speedIsSent;
+  /// **'Help improve RIFE Kit'**
+  String get helpImprove;
 
   /// No description provided for @sendSpeeds.
   ///
   /// In en, this message translates to:
   /// **'Send speed test results'**
   String get sendSpeeds;
+
+  /// No description provided for @sendErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Send error reports'**
+  String get sendErrors;
+
+  /// No description provided for @neverSent.
+  ///
+  /// In en, this message translates to:
+  /// **'File names, web addresses and what you watch are never included.'**
+  String get neverSent;
+
+  /// No description provided for @helpImproveAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'File names, web addresses and what you watch are never included. You can change this in the settings at any time.'**
+  String get helpImproveAbout;
+
+  /// No description provided for @goOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get goOn;
+
+  /// No description provided for @engineCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'The check only downloads a list of versions and sends nothing about you.'**
+  String get engineCheck;
+
+  /// No description provided for @sentContent.
+  ///
+  /// In en, this message translates to:
+  /// **'See what is sent'**
+  String get sentContent;
+
+  /// No description provided for @speedResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed test results'**
+  String get speedResults;
+
+  /// No description provided for @errorReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Error report'**
+  String get errorReport;
+
+  /// No description provided for @updateEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the engine automatically'**
+  String get updateEngine;
+
+  /// No description provided for @engineVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String engineVersion(String version);
+
+  /// No description provided for @engineUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated from {before} to {version}'**
+  String engineUpdated(String before, String version);
+
+  /// No description provided for @engineNextStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} is ready and will be used the next time RIFE Kit starts'**
+  String engineNextStart(String version);
+
+  /// No description provided for @engineWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} computed a wrong picture on this computer; {before} stays in use'**
+  String engineWrong(String version, String before);
+
+  /// No description provided for @engineSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} is slower on this computer; {before} stays in use'**
+  String engineSlower(String version, String before);
+
+  /// No description provided for @engineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} does not run on this computer; {before} stays in use'**
+  String engineFailed(String version, String before);
+
+  /// No description provided for @engineTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'A new 1080p frame: {before} → {after} ms'**
+  String engineTimes(String before, String after);
 
   /// No description provided for @sendReport.
   ///
@@ -2371,12 +2443,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Open an issue'**
   String get openIssue;
-
-  /// No description provided for @crashed.
-  ///
-  /// In en, this message translates to:
-  /// **'RIFE Kit did not close properly last time.'**
-  String get crashed;
 
   /// No description provided for @setUpPlayers.
   ///

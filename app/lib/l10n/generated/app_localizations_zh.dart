@@ -1190,22 +1190,72 @@ class L10nZh extends L10n {
   String get errorDeviceBusy => '其他程序正在使用 GPU，未做任何改动。请关闭这些程序后重试。';
 
   @override
-  String get speedQuestion => '是否发送本次测速结果，帮助我们改进速度？';
+  String get helpImprove => '帮助改进 RIFE Kit';
 
   @override
-  String get dontSend => '不发送';
+  String get sendSpeeds => '发送测速结果';
 
   @override
-  String get sendAlways => '以后自动发送';
+  String get sendErrors => '发送错误报告';
 
   @override
-  String get speedContent => '查看发送内容';
+  String get neverSent => '不含文件名、网址和观看记录。';
 
   @override
-  String get speedIsSent => '仅发送以下内容，不含日志、文件名和网址。';
+  String get helpImproveAbout => '不含文件名、网址和观看记录，可随时在设置中更改。';
 
   @override
-  String get sendSpeeds => '自动发送测速结果';
+  String get goOn => '继续';
+
+  @override
+  String get engineCheck => '检查更新时仅下载版本列表，不发送个人信息。';
+
+  @override
+  String get sentContent => '查看发送内容';
+
+  @override
+  String get speedResults => '测速结果';
+
+  @override
+  String get errorReport => '错误报告';
+
+  @override
+  String get updateEngine => '自动更新引擎';
+
+  @override
+  String engineVersion(String version) {
+    return '当前版本 $version';
+  }
+
+  @override
+  String engineUpdated(String before, String version) {
+    return '已从 $before 更新到 $version';
+  }
+
+  @override
+  String engineNextStart(String version) {
+    return '$version 已就绪，下次启动 RIFE Kit 时启用';
+  }
+
+  @override
+  String engineWrong(String version, String before) {
+    return '$version 在本机上算出的画面有误，继续使用 $before';
+  }
+
+  @override
+  String engineSlower(String version, String before) {
+    return '$version 在本机上更慢，继续使用 $before';
+  }
+
+  @override
+  String engineFailed(String version, String before) {
+    return '$version 无法在本机上运行，继续使用 $before';
+  }
+
+  @override
+  String engineTimes(String before, String after) {
+    return '1080p 每个新画面：$before → $after ms';
+  }
 
   @override
   String get sendReport => '发送报告';
@@ -1254,9 +1304,6 @@ class L10nZh extends L10n {
 
   @override
   String get openIssue => '在 GitHub 上提交问题';
-
-  @override
-  String get crashed => 'RIFE Kit 上次未正常关闭。';
 
   @override
   String get setUpPlayers => '接入播放器';

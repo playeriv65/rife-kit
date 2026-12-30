@@ -12,6 +12,7 @@ import '../state/browser_extension.dart';
 import '../state/browsing.dart';
 import '../state/catalog.dart';
 import '../state/devices.dart';
+import '../state/engine_updates.dart';
 import '../state/job_queue.dart';
 import '../state/models.dart';
 import '../state/options.dart';
@@ -23,6 +24,7 @@ import '../state/tuning.dart';
 import 'browsers_page.dart';
 import 'browser/browser_page.dart';
 import 'compare_page.dart';
+import 'consent_dialog.dart';
 import 'device_page.dart';
 import 'drop_area.dart';
 import 'labels.dart';
@@ -86,6 +88,9 @@ class HomePage extends StatefulWidget {
   /// null in a browser.
   final Tuning? tuning;
 
+  /// See [SettingsPage.updates].
+  final EngineUpdates? updates;
+
   /// null where no players are set up.
   final Players? players;
 
@@ -99,6 +104,9 @@ class HomePage extends StatefulWidget {
 
   /// The first page.
   final Section start;
+
+  /// Whether the program was started with a film.
+  final bool opensFilm;
 
   /// Whether the sections are below where the window is narrow.
   final bool barBelow;
@@ -134,11 +142,13 @@ class HomePage extends StatefulWidget {
     required this.devices,
     required this.models,
     required this.tuning,
+    required this.updates,
     required this.players,
     required this.browserExtension,
     required this.browserParts,
     required this.sections,
     required this.start,
+    required this.opensFilm,
     required this.barBelow,
     required this.browser,
     required this.extension,
@@ -172,6 +182,18 @@ class _HomePageState extends State<HomePage> {
   Browsing? _browsing;
   Route<void>? _browser;
 
+  /// The questions of the first start, while they are open.
+  Route<void>? _questions;
+
+  /// A film comes before the questions, and a page of the site has them in the settings only.
+  bool get _asks =>
+      switch (Reporting.of(context)) {
+        final reporting? => !reporting.consent.asked,
+        null => false,
+      } &&
+      !widget.opensFilm &&
+      (!widget.browser || widget.extension);
+
   @override
   void initState() {
     super.initState();
@@ -186,10 +208,22 @@ class _HomePageState extends State<HomePage> {
       pages.opened.then((address) => address == null ? null : _browse(address));
     }
     widget.playback.window.setDark(_section == Section.player);
-    if (widget.start != Section.browser) return _measureRates(_section);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_section == Section.device) _browse(); // unless a film has come from another app
+    if (widget.start != Section.browser) _measureRates(_section);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (_asks) await _ask();
+      // Unless a film has come from another app
+      if (mounted && widget.start == Section.browser && _section == Section.device) unawaited(_browse());
     });
+  }
+
+  /// Over the first page, once. What a film or a page from another app takes away before there is an answer comes back at the next start.
+  Future<void> _ask() async {
+    final reporting = Reporting.of(context)!;
+    await Navigator.of(context).push(
+      _questions = DialogRoute(context: context, barrierDismissible: false, builder: (_) => ConsentDialog(reporting)),
+    );
+    if (_questions != null) reporting.consent.seen();
+    _questions = null;
   }
 
   @override
@@ -228,6 +262,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _show(Section section) {
+    if (_questions case final questions?) {
+      _questions = null;
+      _close(questions);
+    }
     if (section == Section.player) {
       widget.devices.endOthers();
       widget.tuning?.cancel();
@@ -245,11 +283,13 @@ class _HomePageState extends State<HomePage> {
   /// Closes what [page] has opened over itself.
   void _uncover(Route<void> page) => Navigator.of(context).popUntil((one) => one == page);
 
-  void _leaveBrowser() {
-    final browser = _browser;
-    if (browser == null) return;
-    _uncover(browser);
+  void _close(Route<void> page) {
+    _uncover(page);
     Navigator.of(context).pop();
+  }
+
+  void _leaveBrowser() {
+    if (_browser case final browser?) _close(browser);
   }
 
   /// Opens the browser, with [address] or as it was left. Whoever leaves it is where they were before.
@@ -343,7 +383,6 @@ class _HomePageState extends State<HomePage> {
     data: panelTheme(_section == Section.player ? Brightness.dark : MediaQuery.platformBrightnessOf(context)),
     child: ReportDialogs(
       asked: widget.reportAsked,
-      preferences: widget.preferences,
       devices: widget.devices,
       tuning: widget.tuning,
       playback: widget.playback,
@@ -427,6 +466,7 @@ class _HomePageState extends State<HomePage> {
             models: widget.models,
             preferences: widget.preferences,
             tuning: widget.tuning,
+            updates: widget.updates,
             demo: widget.playback.demo != null,
             browser: widget.browser,
             phone: widget.playback.handheld != null,

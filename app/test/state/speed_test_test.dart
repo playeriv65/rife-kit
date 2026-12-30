@@ -286,8 +286,8 @@ void main() {
     await with4K(8.2); // 720/3 took 7.9
     expect(computer.rife.speedTests.single.arguments['extent'], 'brief');
     await with4K(9);
-    final again = computer.rife.speedTests.single;
-    expect(again.arguments, isNot(contains('extent')));
+    await computer.finish(); // the brief look comes first
+    expect(computer.rife.speedTests.last.arguments, isNot(contains('extent')));
     await computer.finish();
     expect(computer.test.sizes.last.levels['480/3']!.p99Ms, 6.7);
     await computer.start();
@@ -295,6 +295,7 @@ void main() {
 
     // One that finds the same again is believed
     await with4K(9);
+    await computer.finish();
     await computer.finish(p99: {'2160 480/3': 9});
     expect(computer.test.sizes.last.levels['480/3']!.p99Ms, 9);
     await computer.start();

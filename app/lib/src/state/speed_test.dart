@@ -8,6 +8,7 @@ import '../model/action.dart';
 import '../model/device.dart';
 import '../model/smoothing.dart';
 import '../ports/rife.dart';
+import 'idle.dart';
 import 'models.dart';
 import 'preferences.dart';
 
@@ -26,9 +27,10 @@ class SpeedChange {
 }
 
 /// Finds out once per computer and model how fast it makes new frames, and which levels of the network the presets are on it. The results count for one GPU with its
-/// driver, one model and one version of the program; when any of them changes the test runs again. Computers lower their clock and people change settings, so
-/// every later start takes a brief look: it renews the times of 1080p, and where the GPU has another speed now the whole test follows. It keeps the GPU busy, so it
-/// never runs beside a video: what one interrupts waits for the next start of the program.
+/// driver, one model and one version of the program; after a change of driver or program those of before serve until the test has run again. Computers lower their
+/// clock and people change settings, so every later start takes a brief look: it renews the times of 1080p, and where the GPU has another speed now the whole test
+/// follows. A whole test waits for an idle computer ([Idle]), except the first one. It keeps the GPU busy, so it never runs beside a video: what one interrupts
+/// waits for the next start of the program.
 class SpeedTest extends ChangeNotifier {
   final Rife _rife;
   final Preferences _preferences;
@@ -38,9 +40,20 @@ class SpeedTest extends ChangeNotifier {
   final String? _device;
   final DateTime Function() _clock;
 
-  /// The whole test has ended with results.
+  /// The whole test, or a brief look, has ended with results.
   final void Function(SpeedTest test)? _onTested;
-  SpeedTest(this._rife, this._preferences, this._models, {this._device, this._clock = DateTime.now, this._onTested}) {
+
+  /// What a whole test waits for while results of before serve; null: for nothing.
+  final Idle? _idle;
+  SpeedTest(
+    this._rife,
+    this._preferences,
+    this._models, {
+    this._device,
+    this._clock = DateTime.now,
+    this._onTested,
+    this._idle,
+  }) {
     _known = _identify();
     _models.addListener(_modelChanged);
   }
@@ -65,7 +78,7 @@ class SpeedTest extends ChangeNotifier {
   String? _computer, _version;
   String? _model;
   String? get _key => _computer == null || _model == null ? null : '$_computer $_model $_version';
-  String? _gpu, _driver;
+  String? _gpu, _driver, _uuid;
 
   /// The name of what was tested: the GPU, or the processor in its place.
   String? get gpu => _result?['device'] as String? ?? _gpu;
@@ -97,6 +110,31 @@ class SpeedTest extends ChangeNotifier {
   Json? get _result => (_preferences['speed'] as Json?)?[_key] as Json? ?? _doubtful;
   Json? get _latest => _result?['now'] as Json? ?? _result;
   static List<Json> _sizesOf(Json? result) => (result?['sizes'] as List? ?? const []).cast<Json>();
+
+  /// What the whole test found with the driver and the program before this one: `engine`, `driver`, `sizes`; null: neither has changed.
+  Json? get before => _isOld ? null : _result?['before'] as Json?;
+
+  /// `engine` and `driver` that the whole test ran with, where these are not the present ones any more.
+  Json? get of => _result?['of'] as Json?;
+  bool get _isOld => of != null;
+
+  /// Mean milliseconds of the levels at 1080p, when they were last timed; null before that.
+  Json? get looked {
+    final first = _sizesOf(_latest).firstOrNull;
+    return first == null
+        ? null
+        : {for (final item in (first['items']! as List).cast<Json>()) item['level']! as String: item['gpu_mean_ms']};
+  }
+
+  /// Whether the levels take clearly more or less time [now] than [before], both as [looked].
+  static bool differs(Json before, Json now) => (_ratio(before, now) - 1).abs() > _noise;
+  static double _ratio(Json before, Json now) {
+    final logs = [
+      for (final MapEntry(key: level, value: ms) in now.entries)
+        if (before[level] case final num other) math.log(ms! as num) - math.log(other),
+    ];
+    return logs.isEmpty ? double.infinity : math.exp(logs.reduce((a, b) => a + b) / logs.length);
+  }
 
   /// `sizes` of the whole test, for actions that ask for them.
   List<Json> get measured => _sizesOf(_result);
@@ -300,14 +338,14 @@ class SpeedTest extends ChangeNotifier {
   }
 
   /// Finds out what the presets are, or looks whether that still holds: a few seconds of work, once per start. With [rates] also what [rates] says.
-  Future<void> run({bool again = false, bool rates = false}) async {
+  Future<void> run({bool again = false, bool whole = false, bool rates = false}) async {
     _asksRates |= rates;
     await _known;
     while (_running != null) {
       await _running; // that of the model before, which ends, or one that somebody else asked for
     }
     try {
-      await (_running = _run(again, rates));
+      await (_running = _run(again, whole, rates));
     } finally {
       _running = null;
     }
@@ -322,22 +360,41 @@ class SpeedTest extends ChangeNotifier {
         return times.indexed.any((one) => times.skip(one.$1 + 1).any((better) => one.$2 > _clearly * better));
       });
 
-  Future<void> _run(bool again, bool withRates) async {
+  /// The whole test when the computer is idle, and until then what is known.
+  Future<void> _later() async {
+    if (_waits) return;
+    _waits = true;
+    await _idle?.wait();
+    _waits = false;
+    if (!_disposed && !_tried) await run(whole: true, rates: _asksRates);
+  }
+
+  bool _waits = false;
+
+  Future<void> _run(bool again, bool whole, bool withRates) async {
     final model = _models.current;
     if (_over || _rests || _key == null || model == null) return;
-    final doubted = !_tried && _isDoubtful;
-    final presets = again || doubted || !_tried && _result == null, look = !presets && !_looked && _result != null;
-    final small = withRates && (again || _allRates == null);
-    if (!presets && !look && !small) return;
+    final doubted = _isDoubtful, due = !_tried && _result != null && (doubted || _isOld);
+    final presets = again || whole || !_tried && _result == null, look = !presets && !_looked && _result != null;
+    final small = withRates && (again || _allRates == null) && (presets || !due);
+    if (!presets && !look && !small) {
+      if (due) unawaited(_later());
+      return;
+    }
     final abort = _abort = Completer();
     _show(0);
     final share = small ? 0.6 : 1.0; // of the whole time
     final before = testedAt;
+    final at = this.at;
+    var changed = false;
     if (presets) {
       _change = null;
-      await _findPresets(model.id, abort, share, repeated: doubted);
+      // What a person asks for is no news, nor what another program or driver brings
+      await (again || due || _result == null
+          ? _findPresets(model.id, abort, share, repeated: doubted)
+          : _adapt(model.id, abort, share, repeated: doubted));
     }
-    if (look && await _hasChanged(model.id, abort, share)) await _adapt(model.id, abort, share);
+    if (look) changed = await _hasChanged(model.id, abort, share);
     _found = null;
     if (small && !processor && !abort.isCompleted) {
       notifyListeners();
@@ -345,7 +402,8 @@ class SpeedTest extends ChangeNotifier {
     }
     _abort = null;
     _show(null);
-    if (testedAt != null && testedAt != before) _onTested?.call(this);
+    if (testedAt != null && testedAt != before || at != this.at) _onTested?.call(this);
+    if ((changed || due && look) && !abort.isCompleted) unawaited(_later());
   }
 
   Future<Json?> _ask(String model, Completer<void> abort, double share, {bool briefly = false}) async {
@@ -398,8 +456,14 @@ class SpeedTest extends ChangeNotifier {
     _tried = true;
     if (await _ask(model, abort, share) case final result?) {
       final busy = (result.remove('cpu')! as num) > msFor(60) / 4;
+      final old = _result;
+      if (busy && old != null && _isOld) return; // those serve until there are better ones
       _doubtful = busy ? result : null;
-      _store(busy ? null : {...result, if (repeated) 'repeated': true});
+      final before = switch (old?['of']) {
+        final Json of => {...of, 'sizes': old!['sizes']},
+        _ => null,
+      };
+      _store(busy ? null : {...result, if (repeated) 'repeated': true, 'before': ?before});
     }
   }
 
@@ -408,15 +472,15 @@ class SpeedTest extends ChangeNotifier {
     final result = await _ask(model, abort, share, briefly: true);
     if (result == null || result['settled'] == false) return false;
     // Against the whole test and not the look before, else small changes would never add up
-    if ((_slowdown(_result!, result) - 1).abs() > _noise) return true;
+    final changed = (_slowdown(_result!, result) - 1).abs() > _noise;
     _store({..._result!, 'now': result});
-    return false;
+    return changed;
   }
 
   /// The whole test, now that the GPU has another speed.
-  Future<void> _adapt(String model, Completer<void> abort, double share) async {
+  Future<void> _adapt(String model, Completer<void> abort, double share, {bool repeated = false}) async {
     final before = _result!;
-    await _findPresets(model, abort, share);
+    await _findPresets(model, abort, share, repeated: repeated);
     final after = _result;
     if (after == null || identical(after, before) || abort.isCompleted) return;
     final slowdown = _slowdown(before, after);
@@ -430,13 +494,11 @@ class SpeedTest extends ChangeNotifier {
 
   /// How many times as long the levels take in [after] that were timed both times.
   static double _slowdown(Json before, Json after) {
-    Map<String, Speed> levels(Json result) => SizeSpeeds.fromJson(_sizesOf(result).first).levels;
-    final [old, now] = [levels(before), levels(after)];
-    final logs = [
-      for (final MapEntry(key: level, value: speed) in now.entries)
-        if (old[level] case final other?) math.log(speed.meanMs / other.meanMs),
-    ];
-    return logs.isEmpty ? double.infinity : math.exp(logs.reduce((a, b) => a + b) / logs.length);
+    Json levels(Json result) => {
+      for (final MapEntry(key: level, value: speed) in SizeSpeeds.fromJson(_sizesOf(result).first).levels.entries)
+        level: speed.meanMs,
+    };
+    return _ratio(levels(before), levels(after));
   }
 
   static Map<(int, int, Preset), String> _presetsOf(Json result) => {
@@ -465,6 +527,31 @@ class SpeedTest extends ChangeNotifier {
       // The presets of before stay
     }
   }
+
+  /// Takes over what was found with another driver or version of the program, until the whole test has run with these.
+  void _inherit() {
+    final all = _preferences['speed'] as Json?, key = _key;
+    if (all == null || key == null || _uuid == null || all[key] != null) return;
+    final byNumber = _device != null;
+    ({String key, Json of, Json result})? latest;
+    for (final MapEntry(key: old, value: result) in all.entries) {
+      final model = old.indexOf(' $_model ');
+      if (result is! Json || model < 0 || !old.startsWith('$_uuid ')) continue;
+      var driver = old.substring(math.min(_uuid!.length + 1, model), model);
+      if (driver.endsWith(_byNumber) != byNumber) continue;
+      if (byNumber) driver = driver.substring(0, driver.length - _byNumber.length).trimRight();
+      if (latest != null && '${latest.result['at']}'.compareTo('${result['at']}') >= 0) continue;
+      final of = {'engine': old.substring(model + _model!.length + 2), 'driver': driver};
+      latest = (key: old, of: result['of'] as Json? ?? of, result: result);
+    }
+    if (latest == null) return;
+    _preferences['speed'] = {
+      ...all,
+      key: {...latest.result, 'of': latest.of},
+    }..remove(latest.key);
+  }
+
+  static const _byNumber = 'by number';
 
   void _store(Json? result) => _preferences['speed'] = {...?_preferences['speed'] as Json?, _key!: result};
 
@@ -519,6 +606,7 @@ class SpeedTest extends ChangeNotifier {
       _over = _computer == null;
     }
     _model = now;
+    _inherit();
     if (_asked) unawaited(_renew());
     notifyListeners();
   }
@@ -541,12 +629,14 @@ class SpeedTest extends ChangeNotifier {
       final gpu = _device == null ? gpus.first : gpus.firstWhere((gpu) => gpu['id'] == _device);
       _gpu = gpu['name'] as String?;
       _driver = gpu['driver'] as String?;
+      _uuid = gpu['uuid'] as String?;
       _id = gpu['id'] as String?;
       // By its number it has results of its own: without one they may be those of the processor in its place
-      _computer = [gpu['uuid'], gpu['driver'], if (_device != null) 'by number'].join(' ');
+      _computer = [gpu['uuid'], gpu['driver'], if (_device != null) _byNumber].join(' ');
       _version = program['version'] as String?;
       await _models.ready;
       _modelChanged(); // the list may have come before this test was made
+      _inherit();
       _asked = true;
       await _renew();
     } on RifeException {

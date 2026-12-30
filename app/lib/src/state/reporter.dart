@@ -6,7 +6,7 @@ import 'devices.dart';
 import 'log.dart';
 import 'preferences.dart';
 
-/// Puts a report together and sends it, when a person says so and never else.
+/// Puts a report together and sends it: when a person says so, or by `ErrorReports`.
 class Reporter {
   final Reports _reports;
   final Log log;
@@ -74,6 +74,14 @@ class Reporter {
     final number = await _reports.send(jsonEncode({...report, 'said': said.trim()}));
     log.add('kit', 'report $number was sent');
     return number;
+  }
+
+  /// What goes by itself about the error [code]. The videos of web pages stay out of it, because they name the sites.
+  Json collectItself(String code) => {...collect(code)..remove('videos'), 'automatic': true};
+
+  Future<void> sendItself(String code) async {
+    final number = await _reports.send(jsonEncode(collectItself(code)));
+    log.add('kit', 'report $number was sent by itself');
   }
 
   /// The form for an issue with [number] and the GPU filled in.

@@ -97,6 +97,7 @@ class PendingRun {
 /// `rife` without a process: lists and probes answer at once, writing actions wait in [runs] for the test.
 class MemoryRife implements Rife {
   final List<PendingRun> runs = [];
+  String version = '0.1.0';
 
   /// The speed tests, which wait as well.
   final List<PendingRun> speedTests = [];
@@ -144,7 +145,7 @@ class MemoryRife implements Rife {
     void Function(Json fields)? onFields,
     Future<void>? abort,
   }) async {
-    if (action == 'actions') return _json({'version': '0.1.0', 'actions': contract.actions});
+    if (action == 'actions') return _json({'version': version, 'actions': contract.actions});
     if (failing.contains(action)) throw RifeException(failure, action);
     if (action == 'model.list') {
       if (arguments['which'] == 'all') asked++;
