@@ -1,6 +1,6 @@
 # Code signing policy
 
-The programs for Windows are not signed yet. SignPath Foundation signs open source programs that are released already; we apply after the first release. From then on:
+The programs for Windows are not signed yet. SignPath Foundation signs open source programs that are released already; we apply after the first releases. From then on:
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
 
@@ -15,9 +15,8 @@ Changes by others come as pull requests and are reviewed by a committer. An appr
 
 ## What is signed
 
-`RIFE-Kit.exe`, `rife.exe`, `rifecpp.dll`, `rife.dll` and the installer: files built from the source of this repository, by the workflows for the [engine](../.github/workflows/release.yml) and [RIFE Kit](../.github/workflows/kit.yml) on GitHub's own machines. `RIFE-Kit.exe`
-and the installer carry the product name RIFE Kit, the other files rife.cpp, each with its own version: that of the engine or that of RIFE Kit. Programs of others in the packages, such as mpv and FFmpeg, keep the signature that their makers gave them, or none:
-[list with licenses and sources](windows.md#programs-of-others-in-the-packages).
+`RIFE-Kit.exe` and the installer: files built from the source of this repository, by the [workflow](../.github/workflows/kit.yml) on GitHub's own machines, with the product name RIFE Kit and its version. `rife.exe`, `rifecpp.dll` and `rife.dll` in the packages come signed from the releases of
+[rife.cpp](https://github.com/playeriv65/rife.cpp/blob/main/docs/code_signing.md). Programs of others in the packages, such as mpv and FFmpeg, keep the signature that their makers gave them, or none: [list with licenses and sources](windows.md#programs-of-others-in-the-packages).
 
 ## Privacy
 
@@ -32,7 +31,7 @@ This program will not transfer any information to other networked systems unless
   and the browser (with the model of a phone, where the browser tells it), the versions of RIFE Kit, engine and network, the times of the levels, the speed of memory and arithmetic, the features of the GPU, and whether the computer was busy.
   No log, no names of files, no addresses, no number for you or the device. "See what is sent" shows all of it.
 - Reports and results go to the server of the developer in Japan, over https, and nowhere else. No address of the sender is kept with them; when one cannot be delivered, the error log of the web server has the address. Only the developer reads them, and they are deleted after 180 days. To have a report deleted earlier, open an
-  [issue](https://github.com/playeriv65/rife.cpp/issues) with its number.
+  [issue](https://github.com/playeriv65/rife-kit/issues) with its number.
 - A link that you open is fetched by mpv from the address in it. For a page of a video site mpv starts [yt-dlp](https://github.com/yt-dlp/yt-dlp), if you have installed it, and that contacts the site; the site then
   sees your address, as with a browser, and its own privacy policy applies.
 
@@ -41,4 +40,4 @@ This program will not transfer any information to other networked systems unless
 The portable folder changes nothing. The installer writes to the present user's folders and registry only, asks before it adds a desktop icon, an entry under "Open with" or the PATH, and the uninstaller takes
 all of it back.
 
-Something signed that should not be: support@signpath.io, or an [issue](https://github.com/playeriv65/rife.cpp/issues).
+Something signed that should not be: support@signpath.io, or an [issue](https://github.com/playeriv65/rife-kit/issues).

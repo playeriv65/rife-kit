@@ -16,7 +16,7 @@ Without questions: `setup.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR=<folder> /TASKS
 |---|---|
 | `RIFE-Kit.exe`, `data`, DLLs | the panel (Flutter) |
 | `tools` | `rife`, ffmpeg, the model that comes along; in `players` the VapourSynth plugin and the scripts that `rife player.setup` puts into players |
-| `player` | our mpv (`players/mpv`) with its settings, and `rife.dll`, which it loads |
+| `player` | our mpv ([players/mpv](https://github.com/playeriv65/rife.cpp/tree/main/players/mpv)) with its settings, and `rife.dll`, which it loads |
 | `demo` | the film behind "Play the demo" with its license |
 | `extension` | the browser extension without its model, which is in `tools` |
 | `licenses` | what is in the package, with versions and licenses |
@@ -26,27 +26,7 @@ installs, plays, updates and removes both packages in CI and fails if any other 
 
 ## Players of others
 
-`rife player.*` ([cli.md](cli.md#players)) and the page "Set up players". Read on 2026-12-26, PotPlayer tried on 2026-12-27:
-
-| player | |
-|---|---|
-| mpv-lazy ([mpv_PlayKit](https://github.com/hooke007/mpv_PlayKit)) | set up. Its package has VapourSynth and Python inside, which load every plugin in `vs-plugins`; the one with `noVS` in its name lacks them |
-| another mpv | set up if it is a portable one: `VSScript.dll`, `vs-plugins` and `portable_config` beside `mpv.exe` |
-| PotPlayer, 64 bit | set up, with VapourSynth and Python put beside it. Tried with 25.05.14, see below |
-| PotPlayer, 32 bit | not yet: there is no `rifecpp.dll` of 32 bit |
-| MPC-HC, MPC-BE | not yet. They have no VapourSynth of their own |
-
-PotPlayer is closed source and nobody documents this, so it was found by trying:
-
-- It loads `VSScript.dll`, Python and `vs-plugins` from its own folder; nothing has to be installed or registered.
-- It keeps the text of the script in the registry, not its place: `VapoursynthScript`, and `VapoursynthUse` = 1 turns it on.
-- The script gets `video_in` without a rate, `container_fps` and `display_fps`. `_DurationNum` / `_DurationDen` of a frame hold its time, not how long it lasts. A script that believes them makes frames that are never shown, so ours sets the
-  rate from `container_fps` first. For a film with a variable rate that is only the mean.
-- With `UseIni` = 1 it keeps its settings in an INI file. That is not supported.
-
-All of these players take DirectShow filters, and [VapourSynth Filter](https://github.com/CrendKing/avisynth_filter) (MIT) is one. Its settings are documented: `vapoursynth_filter.ini` beside the player, or the registry. It needs
-an installed VapourSynth, its installer registers it with Windows, and the player has to be told to use it, in PotPlayer by hand
-([a guide of others](https://github.com/Coffecient/potplayer-rife-setup)). So that is a way with some clicks left, not tried here.
+The page "Set up players" calls `rife player.*`: [which players, and how](https://github.com/playeriv65/rife.cpp/blob/main/docs/players.md).
 
 ## The extension in the browsers of others
 
@@ -91,14 +71,14 @@ Read in Microsoft's documentation on 2026-12-22:
 | EV certificate | $400 a year and more | organisations | the same as OV since 2024 |
 | Microsoft Store, as MSIX | free | everybody | none |
 
-Planned is SignPath Foundation. It signs `RIFE-Kit.exe`, `rife.exe`, `rifecpp.dll`, `rife.dll` and the installer, which are built from our source; the uninstaller that Inno Setup puts into the
+Planned is SignPath Foundation. It signs `RIFE-Kit.exe` and the installer, which are built from our source, and in the releases of rife.cpp `rife.exe`, `rifecpp.dll` and `rife.dll`; the uninstaller that Inno Setup puts into the
 folder and the parts of others stay as they are. Steps: `docs/release.md`, policy: `docs/code_signing.md`.
 
 ## Programs of others in the packages
 
 | | version | license | source |
 |---|---|---|---|
-| mpv, built by `players/mpv/build_windows.sh` | 0.42.0 with small changes; it and the 15 libraries in it: `players/mpv/sources.txt` | LGPL 2.1 or later; the libraries LGPL, MIT, BSD, Apache 2.0 and others as free | `RIFE-Kit-<version>-mpv-sources.tar.xz` beside the packages |
+| mpv, built by `players/mpv/build_windows.sh` of rife.cpp | 0.42.0 with small changes; it and the 15 libraries in it: `licenses/README.txt` | LGPL 2.1 or later; the libraries LGPL, MIT, BSD, Apache 2.0 and others as free | `RIFE-Kit-<version>-mpv-sources.tar.xz` beside the packages |
 | FFmpeg for the tools, built by `app/tool/build_ffmpeg.sh` | 9.1, with dav1d 1.5.4, libvpl 2.17.0 | LGPL 2.1; BSD; MIT | https://github.com/FFmpeg/FFmpeg |
 | Flutter, `desktop_drop`, `file_selector` | 3.47.7 and `app/pubspec.lock` | BSD, Apache 2.0 | https://github.com/flutter/flutter |
 | 10 seconds of the film Tears of Steel, (CC) Blender Foundation, mango.blender.org | 1920x856, AV1, no sound | CC BY 3.0 | https://mango.blender.org/download/ |
@@ -113,4 +93,4 @@ computer. The Visual C++ runtime is the only part that is not open source. SignP
 that lacks it.
 
 mpv and the libraries in it are under the LGPL or freer: whoever passes `mpv.exe` on has to offer the sources and the way to build it. Both are in `mpv-sources.tar.xz`, which every release has to have beside the
-packages (`tools/package.py` puts it there). rife.cpp stays under its own license: mpv is a separate program that is started and spoken to over a pipe, and it loads `rife.dll`, which anybody may exchange.
+packages (`tools/package.py` puts it there). RIFE Kit stays under its own license: mpv is a separate program that is started and spoken to over a pipe, and it loads `rife.dll`, which anybody may exchange.

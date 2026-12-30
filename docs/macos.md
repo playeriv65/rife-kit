@@ -1,13 +1,14 @@
 # RIFE Kit for macOS
 
-The same panel, tools and player as on the other systems, for Macs with an Apple processor and macOS 13 or later. The network runs on [the engine for Metal](metal.md).
+The same panel, tools and player as on the other systems, for Macs with an Apple processor and macOS 13 or later. The network runs on [the engine for Metal](https://github.com/playeriv65/rife.cpp/blob/main/docs/metal.md).
 
 ## Building
 
 On a Mac with Xcode, Flutter 3.47.7, cmake, meson, ninja, pkg-config and GNU tar:
 
 ```
-players/mpv/build_macos.sh <work folder> player                             # mpv with our filter, FFmpeg and MoltenVK, about 15 minutes
+python tools/engine.py get source
+engine/source/players/mpv/build_macos.sh <work folder> player                       # mpv with our filter, FFmpeg and MoltenVK, about 15 minutes
 app/tool/build_macos.sh player rife-4.25-lite-enhanced-20261223.gguf tears-of-steel.mp4  # RIFE Kit.app and a disk image with it
 ```
 
@@ -34,7 +35,7 @@ No other program can draw into a window of ours on macOS, so mpv runs in the pro
 | `--wid` as on Windows | nobody: mpv's own window for macOS does not take one | | | |
 
 The first one keeps most of what is shared: the interface leaves a hole where the film is, as on a phone and in a browser (`AppWindow.pictureBelow`), and state, controls and commands do not know the difference. mpv lacked a way to draw into the view of another program;
-`players/mpv/patches/0004` adds the context `macembed`, which also tells mpv the size of the view and the screen that it is on, and does not wait for the main thread, where Flutter runs.
+`players/mpv/patches/0004` of rife.cpp adds the context `macembed`, which also tells mpv the size of the view and the screen that it is on, and does not wait for the main thread, where Flutter runs.
 Frames go through main memory between decoder, network and mpv (`hwdec=auto-copy`), which on a Mac is the same memory as that of the GPU.
 
 ## Keys and menus

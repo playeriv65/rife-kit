@@ -1,93 +1,21 @@
-# Android
+# RIFE Kit on Android
 
-Build: `bench/README.md`; with the DSP of a Snapdragon: `docs/hexagon.md`. Measured on the OnePlus 15 (SM8850, Adreno 840, Android 16) on 2026-12-22.
+The engine on phones, its clock and its numbers: [docs/android.md](https://github.com/playeriv65/rife.cpp/blob/main/docs/android.md) of rife.cpp, which also has `bench/`.
 
-## Frames in buffers of the system
-
-`rife_frame.buffer` takes the `AHardwareBuffer` that a video decoder has filled, `rife_output.buffer` one to show or to draw from. No copy passes through the CPU. `src/engine/vulkan/android.cpp`.
-
-- **In**: any 4:2:0 format that the GPU can sample, 8 or 10 bits, the decoder's own compressed ones too; matrix and range come with every buffer, so an engine can go from one film to the next. `full_range` is for a
-  buffer that does not name its range. The buffer may be larger than the frames that are given (`rife_video`), decoders
-  round its size up; the frame lies in its top left corner;
-  if those that come back are smaller, it is scaled down first. That is how a 4K film should play on a phone: its screen has 1272 lines, so frames of 2160 lines cost 1.8 W more and nobody sees them.
-- **Out**: by the matrix and the range of the first of the two frames, `R8G8B8A8_UNORM`, or `R10G10B10A2_UNORM` for more than 8 bits, with the usage `GPU_DATA_BUFFER`. This phone gives nothing with two planes that a kernel can write to. If width and height are
-  exchanged, the frame is turned by 90 degrees clockwise: held sideways, the screen can show it as it is. If it is not, the display controller cannot turn it and the system draws every picture with the GPU:
-  0.2 W more, and the GPU's clock goes up.
-  A kernel writes whole blocks of 16 x 16 pixels of that buffer: the GPU keeps it compressed, and with blocks that two groups share the turned output of 1272 lines took 1.3 ms at 1200 MHz instead of 0.3.
-- **RGBA** (`rife_video.order`, up to 16 bits): in and out are `R8G8B8A8` with the bytes of the samples, two texels for a pixel of more than 8 bits (`R10G10B10A2` would end at 10). They are copied, not
-  sampled: 0.8 ms for a new frame of 1280 x 718 with 8 bits on the OnePlus 15, 0.9 with 10, 0.6 for 4:2:0 (at time 1/2 and near it, so with a shared run of the network).
-- Checked by `bench/buffers.cpp`, and with frames of a 1080p and a 4K film on all levels, turned or not: against the way through the CPU, converted to RGB, no value is off by a whole code.
-
-## The library for apps
-
-`android/` ([README](../android/README.md)) packs one library for Kotlin and Java, `librife_jni.so`, made by `cmake/android.cmake`. arm64 only, as the engine has not been built for phones with 32 bits; `Rife.isSupported` is false where the library is missing.
-An emulator or a Chromebook with x86-64 would need another 0.6 MB; add `x86_64` to `abiFilters` for it. What makes it small, bytes in an APK on 2026-12-29:
-
-| | bytes | what it costs |
-|---|---:|---|
-| `librife.so` of the release with its kernels compressed | 1,090,629 | |
-| the engine and its functions for Kotlin in one file; without the network on the processor, CUDA, tuning and measuring; without the kernels for the matrix units of AMD, NVIDIA and Intel, 8 bits, NVIDIA's pointers and the DSP | 777,597 | nothing: no phone and no function of the package reaches them |
-| `-Oz` | 714,148 | the processor only copies pictures |
-| files without the streams of C++, and no names of C++ in the message of a crash | 600,524 | `_ZN7Failure` in place of `Failure` |
-| `-flto`, equal functions once | 566,284 | the link takes a minute |
-
-The kernels are 325 KB of that. Exceptions stay: the engine reports every error by them, their tables are 60 KB.
-
-- **Two packages**: `rife-android`, and `rife-media3` with the effect for Media3, which uses the public functions of the first one only.
-- **Who has it as a dependency** gets no permission, no network, no Google service and no code but this, `kotlinx-coroutines-core`, `androidx.annotation` and the library of Kotlin. The model is not in it.
-- **F-Droid** accepts packages with compiled code of a free license from Maven Central and JitPack, but no `.aar` or `.so` among the sources of an app ([inclusion policy](https://f-droid.org/docs/Inclusion_Policy/), `allowed_repos` in its
-  [scanner](https://gitlab.com/fdroid/fdroidserver/-/blob/master/fdroidserver/scanner.py)). The library is the same, byte for byte, when it is built in another folder: it has no build id and no path. From source it needs the NDK and
-  the compiler Slang, a program of the Khronos Group under Apache-2.0 with LLVM exceptions, which CMake downloads and checks.
-- `LICENSE` and `NOTICE` lie in the package.
-
-Measured on the OnePlus 15 on 2026-12-29, level `QUALITY`, the phone not cooled:
-
-| | |
-|---|---:|
-| in the arm64 APK of an app with other native libraries, R8 on: both packages together | 572 KB |
-| `Rife.warmUp`, once for a model and a driver | 2.4 to 3.1 s |
-| first new picture of a process, 1024 x 576: after `warmUp`; without its cache | 0.18 s; 0.6 s |
-| a new picture between two bitmaps of 1024 x 576: mean, P95, P99, max | 4.3, 5.0, 18, 29 ms |
-| 50 bitmaps of 1024 x 576 to 99 by `frames`, which also looks for cuts; by single calls | 0.34 s; 0.28 s |
-| memory of the process, of which 26 MB graphics | 170 to 200 MB |
-| Media3, 10 s of 1080p from 30 to 60: export without the effect; with it | 2.1 s; 5.1 s |
-
-- With RGB networks and shared memory, which came after that table, `librife_jni.so` takes 616 KB compressed.
-- **Slow motion** through Media3: at a quarter of the speed every one of 1139 frames came 16.7 ms after the one before.
-- **HDR** through Media3 (PQ, and HLG from an AV1 file): in flat patches a new frame is at most 1.1 of 1023 away from its neighbours, 0.1 on average, a ramp has no larger steps than in the given frames, and the
-  file keeps its curve, BT.2020 and the data of the mastering display. An HDR frame is computed as RGB of 16 bits.
-- HLG in HEVC cannot be edited with Media3 on this phone, with or without the effect: the phone puts a tone mapper of its own behind the decoder, whose output Media3 cannot draw.
-
-## In an app
-
-An ordinary app may use both the DSP and the limit for the GPU's clock: tried with `bench` as an app (`bench/app`, target 36, no permission) on 2026-12-22. 1080p, 720 lines, block 4, 24 to 60: 9.5 ms per source
-frame, of 41.7, 15.9 at 700 MHz, the same pictures as from the shell. SELinux refuses it the device files of the DSP (`/dev/fastrpc-cdsp`); Qualcomm's library then gets them from a service of the system,
-`vendor.qti.hardware.dsp.IDspService`. On a phone without that service, or whose `/vendor/etc/public.libraries.txt` lacks `libcdsprpc.so`, the GPU works alone. The app needs
-
-- `<uses-native-library android:name="libcdsprpc.so" android:required="false" />` in its manifest,
-- its libraries unpacked (`extractNativeLibs`), because the DSP's program is read from a file, with `librife_dsp_v81.so` among them.
-
-A program that the app starts from the folder of its libraries, as RIFE Kit does with `rife`, gets the DSP too. The linker does not count it to the app: a file below `/data` follows the rules of the system's programs
-(`/linkerconfig/ld.config.txt`), where `dlopen("libcdsprpc.so")` finds nothing. The library then asks `android_load_sphal_library` of the system's `libvndksupport.so`. Without that the speed test timed the GPU alone.
-
-For players: `rife_compare_on_gpu` tells cuts and repeated pictures from frames in buffers, `rife_pass` puts out a frame as it is in the size and format of the new ones. A decoder has few buffers: give a frame's buffer
-back soon and show the copy of `rife_pass`, else the decoder stops when the player is paused.
-
-## RIFE Kit
-
-`app/tool/build_android.sh` builds the app (`docs/plan.md` says why it is made as it is): Android 12 and later, arm64, target API 36, signed with the debug key of the computer that builds it.
+`app/tool/build_android.sh` builds the app ([plan.md](plan.md) says why it is made as it is): Android 12 and later, arm64, target API 36, signed with the debug key of the computer that builds it.
 
 ```
-ANDROID_NDK=<r29> players/mpv/build_android.sh <work folder> <player>
+python tools/engine.py get program-android-arm64 program-linux-x64 npm source
+ANDROID_NDK=<r29> engine/source/players/mpv/build_android.sh <work folder> <player>
 (cd web && npm ci && npm run build)      # web/README.md
-ANDROID_HOME=<SDK> ANDROID_NDK=<r29> JAVA_HOME=<JDK 17> app/tool/build_android.sh <player> models/rife-4.25-lite-enhanced-20261223.gguf
+ANDROID_HOME=<SDK> ANDROID_NDK=<r29> JAVA_HOME=<JDK 17> app/tool/build_android.sh <player>
 ```
 
 The SDK needs the platform 36, the build tools and the same NDK as `ndk/29.0.14206865` (a link will do), else Gradle loads it. Programs and libraries of others in the package:
 
 | | version | license |
 |---|---|---|
-| mpv as `libmpv.so`, with libass, FreeType, FriBidi, HarfBuzz, Little CMS, libplacebo and uchardet in it | `players/mpv/sources.txt`, with our patches | LGPL 2.1 or later; the libraries LGPL, FTL, ISC and MIT |
+| mpv as `libmpv.so`, with libass, FreeType, FriBidi, HarfBuzz, Little CMS, libplacebo and uchardet in it | [sources.txt](https://github.com/playeriv65/rife.cpp/blob/main/players/mpv/sources.txt), with our patches | LGPL 2.1 or later; the libraries LGPL, FTL, ISC and MIT |
 | FFmpeg: seven libraries `libav*.so`, `libsw*.so`, and the programs `libffmpeg.so`, `libffprobe.so`, with dav1d and Mbed TLS | the same | LGPL 3 or later, without GPL parts (version 3 because of Mbed TLS); BSD; Apache 2.0 |
 | Flutter and its packages | 3.47.7 and `app/pubspec.lock` | BSD, Apache 2.0 |
 | androidx.webkit | `app/android/app/build.gradle.kts` | Apache 2.0 |
@@ -99,7 +27,7 @@ libraries. So whoever passes the APK on
 - gives the texts of the licenses with it: they are in the APK (`assets/program/licenses`), and the app shows them ("View licenses" in its "About");
 - offers the sources as they were compiled, with the patches and the script that builds them: `mpv-sources.tar.xz`, which `build_android.sh` makes, beside the APK in the release.
 
-### HDR
+## HDR
 
 A film in HDR10 (PQ) or HLG gets a surface with 10 bits, BT.2020 and its transfer function, and its static metadata go along; nothing is mapped, the display does that. This needs Android 13 and a screen that names the kind among its
 HDR types; mpv maps it to SDR otherwise, as before. A film in SDR has the surface that it always had. Dolby Vision and the changing metadata of HDR10+ are not passed on. `FilmView.kt` asks the screen, mpv's option `android-surface-hdr` hears it.
@@ -112,17 +40,17 @@ Seen on a OnePlus 15 (Android 16, screen with HDR10, HLG, HDR10+ and Dolby Visio
 - 24 to 60 frames per second at 1080p, 720 lines, block 4, 3671 pictures in 61 s: 16.7 ms apart in the mean, P90, P95 and P99 16.6, max 33. The 20 longer ones are none of the network's: the screen runs at 60.2 Hz, so one refresh in 4.4 s
   has no new picture, and the test film has a cut in its time stamps every 10 s. The same film mapped to SDR: 19 and 20.
 - Power of the whole phone at that level, a dark film: 1.9 W in HDR and 2.1 W mapped to SDR, 5 passes each. Two more passes in HDR took 3.0 W from beginning to end, without late frames.
-  That was the GPU at 1200 MHz in spite of its limit (see "The clock"), not HDR. Without new frames: 0.7 W in HDR, 0.8 to 0.9 W mapped to SDR, one pass each for a dark and a bright film.
+  That was the GPU at 1200 MHz in spite of its limit (see [The clock](https://github.com/playeriv65/rife.cpp/blob/main/docs/android.md#the-clock)), not HDR. Without new frames: 0.7 W in HDR, 0.8 to 0.9 W mapped to SDR, one pass each for a dark and a bright film.
 - 4K at 24 frames per second plays with 60 as well; with the preset "Balanced" the player goes down to 480 lines there, in SDR as in HDR.
 
 `app/test/android/pixels` checks this on a phone without showing anything: the surface is one that can be read, and patches of known values are compared with what the system would get.
 
 ```
 app/test/android/pixels/build.sh app/build/android/lib/arm64-v8a <player>/include out
-python app/test/android/pixels/pixels.py out models/rife-4.25-lite-enhanced-20261223.gguf
+python app/test/android/pixels/pixels.py out engine/program-linux-x64/models/rife-4.25-lite-enhanced.gguf
 ```
 
-### Links
+## Links
 
 `https://` works in "Open link", from "Share" (a text with a link in it) and from "Open with" (a link to a video). FFmpeg checks the certificate against the authorities that Android trusts, and the app says when it is wrong. Android keeps
 these in a folder with one file each, `/system/etc/security/cacerts`, since Android 14 `/apex/com.android.conscrypt/cacerts`. FFmpeg gives Mbed TLS only a file, so the app writes one from Android's own list of them (`AndroidCAStore`)
@@ -137,7 +65,7 @@ with `libmpv_host.so`, is the program; `KIT_MPV_PROGRAM` is a script that starts
 exec qemu-aarch64-static -L <image> -E ANDROID_DNS_MODE=local -E LD_LIBRARY_PATH=<libraries of the APK>:/apex/com.android.{art,i18n,os.statsd,neuralnetworks,media}/lib64 mpv_main "$@"    # one path for each
 ```
 
-### Browser
+## Browser
 
 A film that plays goes on in a small window when the user goes to the home screen (`SmallWindow.kt`, picture in picture that Android enters by itself), in the player and in the browser, where our picture fills the window and the page keeps its
 size behind it. The settings have a switch for it. Android asks nobody at that moment, so it is told whenever something begins or ends to play.
@@ -163,10 +91,10 @@ tabs, incognito tabs, bookmarks, history, search suggestions, downloads, the pag
 - **The video of a page is shown by our own player wherever that is possible**, below the WebView, which gets a transparent hole there (`web/webview/native`). The page's <video> goes on unseen: it has the sound, the time, the browser's own controls and the
   words of a <track>. The player follows its clock with small changes of speed. While the page scrolls, jumps or changes its size, and whenever the player fails, the hole closes and the page's own picture is there. mpv loads the same address, with the
   referrer, name and cookies of the browser; from a stream (Media Source Extensions) it gets the pictures that the page hands to its own player, fragmented MP4 or WebM, as they come: `fragments.js` and `clusters.js`
-  make small fragments of their own of them, which begin at every key frame, as live pages cut theirs anywhere. mpv decodes from the key frame to where the page is (`players/mpv/patches/0007`).
+  make small fragments of their own of them, which begin at every key frame, as live pages cut theirs anywhere. mpv decodes from the key frame to where the page is (`players/mpv/patches/0007` of rife.cpp).
 - **WebGPU in the page makes the frames where the player cannot**: videos in a frame of another page, `http:` and `data:` addresses, streams that a worker of the page makes, mirrored or turned ones, those that mpv cannot open, that show nothing within 5 s or fall
   behind twice in that time. An address that does not answer or whose connection breaks is asked once more.
-  Nobody has to choose. Before the first new frames the browser holds the clock of the GPU at 700 MHz for the process of the app, see "Power".
+  Nobody has to choose. Before the first new frames the browser holds the clock of the GPU at 700 MHz for the process of the app, see [the engine's docs](https://github.com/playeriv65/rife.cpp/blob/main/docs/android.md#the-clock).
 - The player has the levels of RIFE Kit's speed test, WebGPU times itself. A tab that is not seen has no player: it stops its video and gives the memory back. Opening the browser ends a speed test and pauses the film of the player.
 - **What a page can get from it, if its process were taken over:** the engine, the model, preset, language and monitor, and that our player opens an `https:` address. It can change nothing but the times that the engine keeps of itself.
 - **The rules of the page (CSP) hold for our scripts too**, other than in an extension. So each script is one file that the app runs, model and `plan.wasm` come as messages, and the worker is started from its text; where a page forbids that, the page
@@ -185,45 +113,6 @@ tabs, incognito tabs, bookmarks, history, search suggestions, downloads, the pag
 - The debug build opens an address by `am start -n com.playeriv65.rife_kit/.MainActivity -a com.playeriv65.rife_kit.SITE -d <address>`, as an icon on the home screen does; its pages have a debugger then.
 
 ## Power
-
-A player has 41.7 ms per source frame of a film, so the GPU need not run at 1200 MHz. But Qualcomm's Vulkan driver asks for the highest clock whenever it computes (seen in the kernel's trace events), and
-Android's performance hints do not change that: a session with a target of 31 ms that prefers efficiency took 3.66 W, without it 3.64 W. What works is a profile that a process may register with the kernel
-driver, without root, and a way to keep the Vulkan driver from asking: `rife_options.gpu_megahertz`, next section.
-
-### The clock
-
-What `Vulkan::ask_for_clock` (`src/engine/vulkan/android.cpp`) does, once for each engine, and why. Read in the kernel driver that OnePlus publishes for this phone
-([graphics-kernel](https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8850/tree/oneplus/sm8850_b_16.0.0_oneplus_15/vendor/qcom/opensource/graphics-kernel)) and tried on it on 2026-12-28 and 29:
-
-- **A limit for the process** (`KGSL_PROP_DCVS_PROFILE`, 700 MHz gives 646). `adreno_set_dcvs_profile` takes one per process, and `EINVAL` answers every later request. While the GPU sleeps it answers 0 and forgets it, so the engine asks
-  when the GPU has just worked.
-- **The limit is dropped as soon as another program uses the GPU**, and stays dropped after that program has ended, until the GPU has slept for about 80 ms. During a film it never does, so the film ran at 1200 MHz to its end. Half a second of work by
-  a second process did it in 14 of 15 films, opening the notifications in some. The app cannot ask again (`EINVAL`), and a new context of the app does not bring the limit back.
-- **The Vulkan driver asks for the highest clock** with every submission in which a kernel runs (`KGSL_PROP_PWR_CONSTRAINT`), whatever the queue, its priority, the size of the work or the kind of command buffer. It stops for good
-  when the queue has drawn once: a render pass with an attachment that it clears; an empty one, a copy or a blit does not count. So the engine draws 16 x 16 pixels at the start, in the queue that can do both.
-- **Then it asks for its own clock**: `KGSL_PROP_PWR_CONSTRAINT` takes a share of the highest clock in percent, as the lowest one for a context. 58% gives 726 MHz where the limit does not hold. Without this the clock falls to 380 MHz between frames,
-  and a new frame takes 19 ms instead of 14. After another program the clock comes back by itself in 1 to 3 s
-  when the work comes every 17 to 36 ms, as in a film; with one piece of 8 ms every 40 or 50 ms it stayed at 967 MHz or above in the shell, and why is not known.
-- GPUs whose clock the kernel sets, not the GPU's own controller, take no percentage. There the engine leaves the driver as it is.
-- `VK_QCOM_queue_perf_hint` is made for this; the driver of this phone (0842.21) does not have it.
-
-`bench/clock` checks it with a second process. The clock can be read without root: `kgsl_buslevel` and `kgsl_pwrlevel` in `/sys/kernel/tracing/events/kgsl` carry the
-level, 0 for 1200 MHz, 5 for 726 and 6 for 646.
-
-In RIFE Kit on 2026-12-29, 1080p from 24 to 60 with 720 lines and block 4 on GPU and DSP, a second program working for half a second at the start of each of 12 films: none ran at 1200 MHz, 14.1 ms per source frame of 41.7 (P95 22.8, P99 33.3, max 51),
-3 of 2407 late, 2.53 W for the whole phone (2.38 to 2.99, six films). With the limit alone every one of them ran at 1200 MHz, at 3.24 W. Ten minutes of playback: battery 30.9 to 31.3 C, glass 32 C, no sample above 726 MHz.
-
-RIFE Kit's browser takes the limit for the process with 700 MHz as the lowest and the highest clock (`WebPages.hold`), because WebGPU is late when a page draws and the clock falls. Another program ends that too, until the GPU has slept. If the app's
-player has shown a film before, its limit without a lowest clock stays.
-
-### Measured
-
-The limit of 700 MHz takes a quarter to a third off the power of the whole phone, 2.1 instead of 2.8 W at 1080p with 720 lines and block 4, and no frame is late: a frame of the film then takes 1.6 times as long, of the 41.7 ms that there are
-(`bench/screen`, 2026-12-23). What playback takes in RIFE Kit is in the next two sections.
-
-Below 700 MHz little is left to save (500 MHz: 0 to 0.1 W). What the screen can add: all white it takes the phone to 0.7 W at 96 nits and to 1.6 W at 465 nits.
-
-Tried without gain: sleeping instead of waiting for the DSP with a stopped core takes 0.1 s of CPU time per second instead of 0.2 to 0.3, but no less power, and P99 gets 2 ms longer.
 
 ### RIFE Kit with the DSP
 
@@ -268,44 +157,3 @@ The browser takes 0.14 W more than the player: the page's own video goes on unse
 The screen ran at 90 Hz in these rows; at 60 Hz the player took the same in 20 s each (0.76 and 2.21 W).
 
 These rows are from before mpv drew less: it draws a film with its own pixels, or as large as on a screen of 1920 x 1080 if it is smaller, and the display scales that to the 1272 lines of the screen (`FilmSurface.kt`), in the player and in the browser: 1.96 W with new frames, 0.17 less, no late frame (1080p, 720/4, 30 s each, A B A B, the same day). A 4K film is still drawn with all lines of the screen.
-
-## An Adreno without matrix instructions
-
-Adreno 732 (Snapdragon 7+ Gen 3), driver 762.36, measured on a Xiaomi Pad 7 on 2026-12-23. It has no `VK_KHR_cooperative_matrix`, so `plain.slang` computes the
-convolutions of blocks 0 to 3, `planes.slang` the others. Nobody has run the present `plain.slang` on this GPU.
-
-- The kernels with more than 8 KB of filter in a uniform buffer wrote nothing there, without an error: the ResConvs of block 4, whose picture was wrong (34.5 dB), and with fp32 filters also the
-  encoder's. So these layers take launches of 8 or 16 output channels, as with matrix instructions. A small kernel that reads 16 KB computes rightly, so the size alone is not the cause.
-- Two things that an Adreno 840 computes wrongly and NVIDIA, AMD and lavapipe rightly: arguments (push constants) indexed with a number that differs between the lanes of a wave, which Vulkan does not allow;
-  and an array in group memory whose length is computed from specialization constants, for which the driver reserves too little. Its length has to be a constant of its own.
-- **fp16 is the slow arithmetic**: `fma` on fp16 reaches 0.31 TFLOPS, on fp32 1.45. An Adreno 840 has it the other way round, 7.2 and 3.7. The ResConvs run at 0.24 TFLOPS and the encoder at 0.23, close to
-  that limit.
-
-Maps and filters lie in buffers there: maps as images gain 3% at most, filters as images or in constant registers make a frame 1.3 to 3 times as long (2026-12-23). Next: multiply and add apart instead of `fma`, which may be what the driver has to imitate in fp16, and sums in fp32. On an Adreno 840 without its matrix instructions
-the first changes nothing, and the second takes 5% longer.
-
-## Phones and tablets of a device farm
-
-`bench/lab` on 2026-12-28 and 29, 1080p with 8 bits, the plain kernels. Pictures against PyTorch: every level right (64 dB and more, a wrong one is below 55). Times in ms per new frame, from the submission to the end of the wait for the
-GPU, mean / P99. 24 to 60 frames per second leave 20.8 ms for a new frame:
-
-| device | GPU, driver | | 720/4 | 720/3 | 360/3 |
-|---|---|---|---:|---:|---:|
-| Galaxy Tab S10+ (MT6989) | Mali-G720-Immortalis MC12, r44p1 | | 13.7 / 15.1 | 9.3 / 10.5 | 5.7 / 6.4 |
-| Lenovo Tab P12 (MT6877) | Mali-G68 MC4, r49p1 | | 89.7 / 91.6 | 56.3 / 57.5 | 26.7 / 27.4 |
-| Galaxy A15 5G | Mali-G57 MC2, r38p1 | the search | 402.5 / 405.6 | | 69.0 / 70.1 |
-| Pixel 10 (Tensor G5) | PowerVR DXT-48-1536, 25.1@6794074 | | 57.5 / 60.5 | 39.3 / 41.4 | 18.6 / 21.1 |
-
-- **Mali: maps and filters through the texture unit** ("Without a matrix unit" in docs/vulkan.md). On the G68 large maps as images with filters in uniform buffers, as on Adreno, take 219.5 ms at 720/4 instead of 89.7. The A15 ran the kernels
-  that a search of 20 minutes found; those of the engine have been changed after that run.
-- **PowerVR: large maps as images**, filters in uniform buffers, as on Adreno (timed with `bench --as registers`).
-- **Xclipse 940 (Galaxy S24, Exynos 2400): waves of 32.** The driver computes in waves of 64 lanes unless it is asked for others, which takes more than twice as long. With 32 the GPU takes 213 ms at 720/4 and 150 at 720/3 (`bench --as lanes=32`), and the engine asks for them.
-  Images make no difference there. The WebView has no WebGPU adapter.
-- **Under permanent load** the Tab S10+ at 720/4 takes 14.6 / 16.3 ms in the first minute and 16.0 / 17.3 in the seventh, from 21 C on; the Tab P12 keeps its times.
-- **How far from the limit.** For 256 multiply-adds a lane loads 12 texels of 16 bytes. `probe` gets 41 billion of those per second on the G720, which is 870 billion multiply-adds: its large layers reach 700 to 900, the small ones of
-  blocks 0 to 2 160 to 370, and all 7.1 billion of a frame at 720/4 would take 8.1 of the 13.7 ms. The G68 has 110 billion multiply-adds per second in `probe`; its layers reach 45 to 65, and at 360/3 the network
-  alone needs 9.3 of the 26.7 ms. A search of 10 minutes for every layer makes whole frames 3 to 4% faster on both, so the engine does not search.
-- Mali, r44p1: no memory is both coherent and cached. And the driver refused `plain.slang` as long as a function in it got an array and changed it; Arm's offline compiler (2026.5) crashed at the same kernels for the G57, G68, G77 and G78.
-  It takes a kernel as SPIR-V with its constants (`malioc --vulkan --compute --spirv -c Mali-G68 -S 0=2 ...`), so kernels can be tried for every Mali without one.
-- PowerVR: after `bench --tune` the driver crashed whenever it read its own cache of compiled kernels; the engine drops the file after such a start. Its time stamps belong to whole submissions, so times of single kernels mean nothing there.
-  A video with rows of 1916 pixels is refused ("whole groups of four texels per row"): not solved.
