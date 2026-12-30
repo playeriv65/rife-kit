@@ -23,7 +23,7 @@ class LoggedRife implements Rife {
       action.startsWith('video.') ||
       action.startsWith('images.') ||
       action.startsWith('model.') && action != 'model.list' ||
-      const {'device.benchmark', 'device.describe', 'device.presets', 'device.try', 'device.tune'}.contains(action);
+      const {'device.benchmark', 'device.describe', 'device.presets', 'device.tune'}.contains(action);
 
   @override
   Future<Json> run(

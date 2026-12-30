@@ -773,7 +773,7 @@ class L10nZh extends L10n {
   String get pathWithoutNpu => '仅使用 GPU 计算，未使用 NPU。';
 
   @override
-  String get pathPlainUnused => '使用普通运算，用时为矩阵单元的 1.2 到 1.5 倍。引擎尚不支持这种矩阵单元。';
+  String get pathPlainUnused => '使用普通运算，用时为矩阵单元的 1.2 到 1.5 倍。引擎未使用这块 GPU 的矩阵单元。';
 
   @override
   String get pathPlain => '使用普通运算，用时为矩阵单元的 1.2 到 1.5 倍。';

@@ -114,18 +114,7 @@ class Devices extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Matrix units that nobody has tried on such a GPU compute their picture first, in a process that may crash or hang at it.
-  /// What came of it is remembered.
-  Future<Json> _describe(String device) async {
-    final json = await _rife.run('device.describe', {'device': device});
-    if (json['untried'] == null) return json;
-    try {
-      await _rife.run('device.try', {'device': device});
-    } on RifeException {
-      // The plain kernels stay
-    }
-    return _rife.run('device.describe', {'device': device});
-  }
+  Future<Json> _describe(String device) => _rife.run('device.describe', {'device': device});
 
   bool _disposed = false;
 

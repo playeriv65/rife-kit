@@ -1457,7 +1457,7 @@ abstract class L10n {
   /// No description provided for @pathPlainUnused.
   ///
   /// In en, this message translates to:
-  /// **'Computes in plain arithmetic, which takes 1.2 to 1.5 times as long. The engine cannot use these matrix units yet.'**
+  /// **'Computes in plain arithmetic, which takes 1.2 to 1.5 times as long. The engine does not use the matrix units of this GPU.'**
   String get pathPlainUnused;
 
   /// No description provided for @pathPlain.

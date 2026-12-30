@@ -227,7 +227,7 @@
   "pathMatrix": "使用矩阵单元（{shape}）计算，速度最快。",
   "pathNpu": "GPU 和 NPU 一起计算，速度最快。",
   "pathWithoutNpu": "仅使用 GPU 计算，未使用 NPU。",
-  "pathPlainUnused": "使用普通运算，用时为矩阵单元的 1.2 到 1.5 倍。引擎尚不支持这种矩阵单元。",
+  "pathPlainUnused": "使用普通运算，用时为矩阵单元的 1.2 到 1.5 倍。引擎未使用这块 GPU 的矩阵单元。",
   "pathPlain": "使用普通运算，用时为矩阵单元的 1.2 到 1.5 倍。",
   "pathFp32": "使用 32 位普通运算：这块 GPU 没有矩阵单元，也不支持 16 位运算。",
   "featureFp16": "16 位运算",

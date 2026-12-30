@@ -268,7 +268,7 @@
   "@pathMatrix": {"placeholders": {"shape": {"type": "String"}}},
   "pathNpu": "Computes on the GPU and the NPU together, the fastest way.",
   "pathWithoutNpu": "Computes on the GPU alone, without the NPU.",
-  "pathPlainUnused": "Computes in plain arithmetic, which takes 1.2 to 1.5 times as long. The engine cannot use these matrix units yet.",
+  "pathPlainUnused": "Computes in plain arithmetic, which takes 1.2 to 1.5 times as long. The engine does not use the matrix units of this GPU.",
   "pathPlain": "Computes in plain arithmetic, which takes 1.2 to 1.5 times as long as matrix units.",
   "pathFp32": "Computes in plain 32-bit arithmetic: this GPU has neither matrix units nor 16-bit arithmetic.",
   "featureFp16": "16-bit arithmetic",

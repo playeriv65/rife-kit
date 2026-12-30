@@ -786,7 +786,7 @@ class L10nEn extends L10n {
 
   @override
   String get pathPlainUnused =>
-      'Computes in plain arithmetic, which takes 1.2 to 1.5 times as long. The engine cannot use these matrix units yet.';
+      'Computes in plain arithmetic, which takes 1.2 to 1.5 times as long. The engine does not use the matrix units of this GPU.';
 
   @override
   String get pathPlain => 'Computes in plain arithmetic, which takes 1.2 to 1.5 times as long as matrix units.';

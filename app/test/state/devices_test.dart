@@ -9,39 +9,6 @@ import 'package:rife_panel/src/state/preferences.dart';
 import '../support/contract.dart' as contract;
 import '../support/memory_rife.dart';
 
-/// The first GPU has matrix units that nobody has tried.
-class _New extends MemoryRife {
-  final RifeException? fault;
-  final calls = <String>[];
-  _New([this.fault]);
-
-  @override
-  Future<Json> run(
-    String action,
-    Map<String, Object> arguments, {
-    bool replace = false,
-    bool dryRun = false,
-    void Function(RunProgress)? onProgress,
-    void Function(List<String>)? onNotKept,
-    void Function(Json fields)? onFields,
-    Future<void>? abort,
-  }) async {
-    if (arguments['device'] == '0' && action == 'device.try') {
-      calls.add(action);
-      return fault == null ? const {} : throw fault!;
-    }
-    final result = await super.run(action, arguments, abort: abort);
-    if (arguments['device'] != '0' || action != 'device.describe') return result;
-    final tried = calls.contains('device.try');
-    calls.add(action);
-    return {
-      ...result,
-      'kernels': tried && fault == null ? 'matrix 16x16x16' : 'plain',
-      if (!tried) 'untried': 'matrix 16x16x16',
-    };
-  }
-}
-
 class _Forgets implements Store {
   @override
   Future<Json> read() async => {};
@@ -57,22 +24,6 @@ Future<Devices> _devices(Rife rife) async {
 }
 
 void main() {
-  const once = ['device.describe', 'device.try', 'device.describe'];
-
-  test('untried matrix units get their picture before a film', () async {
-    final rife = _New();
-    expect((await _devices(rife)).all.first.kernels, 'matrix 16x16x16');
-    expect(rife.calls, once);
-  });
-
-  test('a driver that crashes at them leaves the plain kernels', () async {
-    final rife = _New(const RifeException('internal', 'exit status 139'));
-    final devices = await _devices(rife);
-    expect(devices.all.first.kernels, 'plain');
-    expect(devices.failure, isNull);
-    expect(rife.calls, once);
-  });
-
   test('the test finds what a job would use: the processor in place of a GPU with wrong pictures', () async {
     final rife = MemoryRife()..devices.add(contract.processor);
     final devices = await _devices(rife);
