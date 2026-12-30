@@ -13,6 +13,6 @@
     "@webgpu/types": "^0.1.66",
     "esbuild": "^0.28.2",
     "prettier": "^3.7.4",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   }
 }
