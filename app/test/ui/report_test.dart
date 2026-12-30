@@ -134,7 +134,7 @@ void main() {
     expect(find.text('K7Q2MX'), findsOneWidget);
     await tap(tester, 'Open an issue');
     final issue = files.browsed.single;
-    expect(issue.toString(), startsWith('https://github.com/playeriv65/rife.cpp/issues/new?template=bug.yml'));
+    expect(issue.toString(), startsWith('https://github.com/playeriv65/rife-kit/issues/new?template=bug.yml'));
     expect(issue.queryParameters['report'], 'K7Q2MX');
     expect(issue.queryParameters['device'], contains('windows 11'));
   });

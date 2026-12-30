@@ -1,13 +1,11 @@
 // New frames over the video of a page that knows nothing of them: an element that lies on the <video> and goes where it goes. The page may replace the video, load another
 // one or another size, scroll to the next, or put it on full screen
-import { type Choice, type Kept } from './choice.js';
-import { highRange } from './hdr.js';
+import { type Choice, type Kept } from './kept.js';
 import { chosen, depth, place, readable } from './page.js';
 import { Monitor } from './monitor.js';
-import { play, type Known, type Player, type Status } from './player.js';
+import { highRange, play, remains, type Known, type Player, type Status } from 'rife.cpp/player';
 import { shortfall, ShortfallWatch } from './shortfall.js';
-import { remains } from './sound.js';
-import { wait } from './wait.js';
+import { wait } from 'rife.cpp/wait';
 import { languageOf, now as seenNow, type Now } from './words.js';
 
 export interface State {

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds RIFE Kit for macOS, on a Mac with an Apple processor:
 #   tool/build_macos.sh <player> <model.gguf> [demo.mp4]
-# <player>: the output folder of players/mpv/build_macos.sh. RIFE_REPORTS_ADDRESS: where reports go (docs/release.md); without it the app sends none.
+# <player>: the output folder of engine/source/players/mpv/build_macos.sh. The engine has no packages for macOS yet, so it is built from its source: `python tools/engine.py get source`.
+# RIFE_REPORTS_ADDRESS: where reports go (docs/release.md); without it the app sends none.
 # The result is build/macos/Build/Products/Release/RIFE Kit.app and build/RIFE-Kit-<version>-macos-arm64.dmg with it, signed "ad hoc", which says nothing about who
 # made it: docs/macos.md.
 set -euo pipefail
@@ -11,7 +12,7 @@ app=$(cd "$(dirname "$0")/.." && pwd)
 made=$app/build/macos_parts
 mkdir -p "$made"
 
-cmake -S "$app/.." -B "$made/rife" -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null
+cmake -S "$app/../engine/source" -B "$made/rife" -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null
 cmake --build "$made/rife"
 cd "$app"
 flutter build macos --release --dart-define=REPORTS="${RIFE_REPORTS_ADDRESS:-}"
@@ -31,8 +32,9 @@ cp "$player"/bin/* "$inside/tools/"
 cp "$model" "$inside/tools/models/"
 cp player/mpv.conf "$inside/player/settings/"
 cp "$player"/licenses/* "$inside/licenses/"
-cp ../LICENSE "$inside/licenses/rife.cpp-LICENSE.txt"
-cp ../NOTICE "$inside/licenses/rife.cpp-NOTICE.txt"
+cp ../engine/source/LICENSE "$inside/licenses/rife.cpp-LICENSE.txt"
+cp ../engine/source/NOTICE "$inside/licenses/rife.cpp-NOTICE.txt"
+cp ../NOTICE "$inside/licenses/rife-kit-NOTICE.txt"
 if [ -n "$demo" ]; then mkdir -p "$inside/demo" && cp "$demo" "$inside/demo/tears-of-steel.mp4"; fi
 
 # From the inside to the outside, as a signature covers the ones within

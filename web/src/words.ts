@@ -1,8 +1,8 @@
 // What the panel and the monitor of the extension (panel.ts, monitor.ts) say: from what the player tells to a line of text
 import { labels, type Language } from './labels.js';
 import { figures } from './figures.js';
-import type { Status } from './player.js';
-import { SLIDES } from './timing.js';
+import type { Status } from 'rife.cpp/player';
+import { SLIDES } from 'rife.cpp/timing';
 
 export type { Language } from './labels.js';
 

@@ -1,6 +1,6 @@
 // What happened to a video on a page of others, for a report: the site by its name alone, the film by size and rate, what the player says of itself, and what went wrong. No address, no title. It
 // stays in the page, and in the browser until that is closed (extension/records.js), and goes along only with a report that somebody sends from the home page
-import type { Status } from './player.js';
+import type { Status } from 'rife.cpp/player';
 import type { Now } from './words.js';
 
 const LONG = 60_000; // ms after which the same is written again

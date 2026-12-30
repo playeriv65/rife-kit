@@ -77,7 +77,7 @@ class Reporter {
   }
 
   /// The form for an issue with [number] and the GPU filled in.
-  Uri issue(String number) => Uri.https('github.com', '/playeriv65/rife.cpp/issues/new', {
+  Uri issue(String number) => Uri.https('github.com', '/playeriv65/rife-kit/issues/new', {
     'template': 'bug.yml',
     'report': number,
     'device': [

@@ -39,8 +39,8 @@ writeFileSync(join(to, 'index.html'), html);
 
 // The catalog of the page has the one model that is there
 const sha256 = createHash('sha256').update(readFileSync(model)).digest('hex');
-const catalog = JSON.parse(readFileSync(join(root, 'models/models.json'), 'utf8'));
+const catalog = JSON.parse(readFileSync(join(root, 'engine/source/models/models.json'), 'utf8'));
 const entry = catalog.models.find((m) => m.sha256 === sha256);
-if (!entry) throw new Error(`models/models.json does not know ${model}`);
+if (!entry) throw new Error(`the catalog of the engine does not know ${model}`);
 cpSync(model, join(to, 'files/model.gguf'));
 writeFileSync(join(to, 'files/models.json'), JSON.stringify({ ...catalog, models: [{ ...entry, url: 'model.gguf' }] }));

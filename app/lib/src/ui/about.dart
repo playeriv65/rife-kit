@@ -14,7 +14,7 @@ void showAbout(BuildContext context, {required bool demo, required bool browser}
     applicationVersion: version,
     children: [
       Text(browser ? l10n.madeWithBrowser : l10n.madeWith),
-      const SelectableText('https://github.com/playeriv65/rife.cpp'),
+      const SelectableText('https://github.com/playeriv65/rife-kit'),
       if (demo) ...[
         const SizedBox(height: 16),
         Text(l10n.aboutDemo),

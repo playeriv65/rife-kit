@@ -1,47 +1,25 @@
-# Python is used by the converter and the tests only.
+# Python is used by the scripts for packages and their tests only.
 [project]
-name = "rife-cpp-tools"
+name = "rife-kit-tools"
 version = "0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["gguf>=0.17", "numpy>=2.3"]
 
 [dependency-groups]
-dev = ["lupa>=2.4", "pytest>=9", "pytest-xdist>=3.9.0", "ruff>=0.14", "vapoursynth>=79"]
-cpu = ["torch==2.13.0"]
-cu130 = ["torch==2.13.0"]
+dev = ["pytest>=9", "ruff>=0.14"]
 
 [tool.uv]
 package = false
-default-groups = ["dev", "cpu"]
-conflicts = [[{ group = "cpu" }, { group = "cu130" }]]
-environments = ["platform_machine == 'x86_64' or platform_machine == 'AMD64'", "platform_machine == 'aarch64' and sys_platform == 'linux'"]
-
-[tool.uv.sources]
-torch = [{ index = "pytorch-cpu", group = "cpu" }, { index = "pytorch-cu130", group = "cu130" }]
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
-[[tool.uv.index]]
-name = "pytorch-cu130"
-url = "https://download.pytorch.org/whl/cu130"
-explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["engine: computes the network, on a GPU or on Mesa's Vulkan for the CPU; GitHub leaves these out", "playback: a real mpv plays, in real time", "screen: a real GPU draws on a screen with a beat"]
 
 [tool.ruff]
 line-length = 120
+src = ["tools"] # the folder engine/ is no module
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 ignore = ["E501", "E731"] # the formatter breaks code; long sentences may stay
-
-[tool.ruff.lint.isort]
-known-third-party = ["vapoursynth"] # not our folder of that name
 
 [tool.ruff.format]
 quote-style = "single"

@@ -18,7 +18,7 @@ kept=build/web-fonts noto=https://raw.githubusercontent.com/notofonts/noto-cjk
 mkdir -p "$kept" "$to/fonts"
 [ -f "$kept/NotoSansSC.otf" ] || curl -sSf -o "$kept/NotoSansSC.otf" "$noto/Sans2.004/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf"
 [ -f "$kept/OFL.txt" ] || curl -sSf -o "$kept/OFL.txt" "$noto/main/Sans/LICENSE"
-cat lib/l10n/*.arb ../models/models.json $(find lib/src -name '*.dart') > build/letters.txt
+cat lib/l10n/*.arb ../engine/source/models/models.json $(find lib/src -name '*.dart') > build/letters.txt
 uvx --from 'fonttools[woff]==4.60.1' pyftsubset "$kept/NotoSansSC.otf" --text-file=build/letters.txt --layout-features='' \
   --flavor=woff2 --output-file="$to/fonts/texts.woff2"
 cp "$kept/OFL.txt" "$to/fonts/"

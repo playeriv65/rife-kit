@@ -3,9 +3,9 @@ import 'dart:js_interop_unsafe';
 
 import 'package:web/web.dart';
 
-/// The engine for browsers (web/src/kit.ts), read when it is asked for the first time.
+/// The engine for browsers, `rife.cpp/actions` of its package for npm, read when it is asked for the first time.
 Future<Engine> get engine =>
-    _engine ??= importModule(Uri.parse(document.baseURI).resolve('engine/kit.js').toString().toJS).toDart
+    _engine ??= importModule(Uri.parse(document.baseURI).resolve('engine/actions.js').toString().toJS).toDart
         .then(Engine._);
 Future<Engine>? _engine;
 
@@ -74,7 +74,7 @@ extension type SizeTimes._(JSObject _) implements JSObject {
   external bool get settled;
 }
 
-/// `Job` of web/src/convert.ts.
+/// `Job` of src/convert.ts in that package.
 extension type Conversion._(JSObject _) implements JSObject {
   external factory Conversion({String level});
   external set fps(String fps);
@@ -83,7 +83,7 @@ extension type Conversion._(JSObject _) implements JSObject {
   external set right(String half);
 }
 
-/// `Frames` of web/src/tools.ts: the pictures of a video one after the other, null at the end.
+/// `Frames` of src/tools.ts there: the pictures of a video one after the other, null at the end.
 extension type Frames._(JSObject _) implements JSObject {
   external JSPromise<JSUint8Array?> next();
   external void stop();
@@ -93,7 +93,7 @@ extension type FrameChoice._(JSObject _) implements JSObject {
   external factory FrameChoice({num start, num fps, int width, int height});
 }
 
-/// `Player` of web/src/player.ts: new frames on a canvas over a video.
+/// `Player` of src/player.ts there: new frames on a canvas over a video.
 extension type FramePlayer._(JSObject _) implements JSObject {
   external FrameStatus status();
   external set on(bool on);

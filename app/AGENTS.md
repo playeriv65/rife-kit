@@ -11,7 +11,9 @@ parameter of the program appears here by itself; `lib/src/ui/labels.dart` has it
 | `ui` | widgets |
 | `android` | the same for a phone or tablet: `Phone` asks the part in Kotlin (`android/app/src/main/kotlin`), `PhoneMpv` has mpv's settings there. What both have in common is in `desktop` |
 | `desktop` | the ports with processes and dialogs; the only place for `dart:io`. `Folders` says where everything is and where it may write. `MpvLibrary` runs mpv in this process (`native/mpv_host.c`), for Android and macOS |
-| `web` | the ports in a browser, on the engine of `../web`; the only place for `dart:js_interop` and `package:web` |
+| `web` | the ports in a browser, on `rife.cpp/actions` of the engine's package for npm; the only place for `dart:js_interop` and `package:web` |
+
+Where a comment names `docs/cli.md`, `src/` or `cli/`, it means those of rife.cpp; the released `cli.md` lies in `engine/program-<system>`.
 
 `main.dart` starts `start_web.dart` in a browser and `start_native.dart` elsewhere.
 
@@ -26,7 +28,7 @@ RIFE_FFMPEG=<ffmpeg> xvfb-run flutter test integration_test -d linux    # window
   PANEL_SHOTS=<folder> PANEL_CLIP=<video>                               # screenshots of every page
 DEVICE_SHOTS=<folder> CJK_FONT=<font> flutter test test/ui/preparation_test.dart   # pictures of the page "This device" in all states
 tool/build_ffmpeg.sh <work folder> <output folder>                      # the ffmpeg that ships for Windows
-tool/build_android.sh <player> <model.gguf>                               # the APK (docs/android.md)
+tool/build_android.sh <player>                                          # the APK (docs/android.md)
 python test/android/pixels/pixels.py <folder> <model.gguf>               # HDR and SDR values on a phone (docs/android.md, "HDR")
 tool/build_macos.sh <player> <model.gguf> [demo.mp4]                    # RIFE Kit.app and its disk image, on a Mac (docs/macos.md)
 tool/build_page.sh                                                      # the web page without the engine, in build/page
@@ -37,7 +39,7 @@ uv run icon/make.py                                                     # the ic
 ```
 
 - Built with Flutter 3.47.7; on Linux the headers of GTK 3 are needed.
-- People who do not program get RIFE Kit: `RIFE-Kit.exe`, on Linux `rife-kit`. What is for developers is called rife.cpp, and the command line program `rife`. The version is that of `CMakeLists.txt` (`test/version_test.dart`).
+- People who do not program get RIFE Kit: `RIFE-Kit.exe`, on Linux `rife-kit`. What is for developers is called rife.cpp, and the command line program `rife`. The version is in `pubspec.yaml` and `lib/src/ui/about.dart` (`test/version_test.dart`).
 - To run the program itself under xvfb on a server without a session bus, set `DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent`: GTK waits 25 s for the session bus there before it opens a window.
 - A circle that turns never lets `pumpAndSettle` return: tests of a speed test that says which level it times ask for less motion (`disableAnimations`), as people can in their system.
 - `test/ui/pages_test.dart` goes through every page with letters of twice the size, from 320 pixels on, and with the bars and the camera of a phone, in all languages: a new page or tool belongs there, and `PICTURES=<folder>` shows them. `ui/room.dart` has what a layout asks about them.
@@ -50,7 +52,7 @@ uv run icon/make.py                                                     # the ic
 ## On a Mac
 
 - docs/macos.md. The window's part is `macos/Runner/AppWindow.swift`, which answers what `NativeWindow` asks. Dart runs on the main thread there: whatever changes the size of the window waits until Dart's call has been answered (`afterDart`), or Flutter stands still for a second.
-- Nothing in mpv may wait for the main thread, for the same reason (`players/mpv/patches/0004`).
+- Nothing in mpv may wait for the main thread, for the same reason (`players/mpv/patches/0004` of rife.cpp).
 - `.github/workflows/macos.yml` is the Mac: pages, package, player. Its GPU is a virtual one: MoltenVK crashes there with textures in heaps, hence `MVK_CONFIG_USE_MTLHEAP=0`, and its times say nothing.
 - Keys are written as elsewhere in `Act`; `Ctrl` there is Cmd on a Mac (`ui/player/key_names.dart`).
 
@@ -78,7 +80,7 @@ uv run icon/make.py                                                     # the ic
 - Nothing comes from other sites while it runs, which `kit.mjs` checks: `build_page.sh` puts Flutter's renderer, the letters of all texts (76 KB, from the `.arb` files and the sources) and Noto's pieces for other letters beside it.
 - First page: 3.0 MB with gzip, 2.3 MB with brotli, of which the renderer is half and the app a third; the kernels are 160 KB. The first film brings the model, 11 MB. Browsers without WasmGC take the
   JavaScript build instead. A server has to send `.wasm` and `.mjs` with their types; no other headers are needed.
-- What a tool makes lies in the browser's own files until its line in the queue is removed (`Files.release`) or the page is gone; `Files.show` saves it. Before that the browser asks when the page is closed (`web/src/tools.ts`).
+- What a tool makes lies in the browser's own files until its line in the queue is removed (`Files.release`) or the page is gone; `Files.show` saves it. Before that the browser asks when the page is closed.
 - A film with a codec that Chrome does not know loads as sound alone: `videoWidth` 0 means the wrong format, not a song.
 
 ## The extension in browsers
@@ -109,8 +111,8 @@ reports (`model/media.dart`) and keep none of their own, so that keys and button
   with another one the old files go. `Playback.compares`: such a film has its new frames already, so the player makes none.
   It plays while it is written (`ComparisonStore.growing`: mpv's `appending://`, `MediaSource` in a browser) if the first second of computing says that the rest will be there in time, else when it is whole; that is decided once for every computing.
 - Linux needs X11 (or XWayland) and mpv 0.40 or newer with Lua; an mpv without X11, like that of conda-forge, opens no window.
-- New frames (`desktop/new_frames.dart`): our mpv (`players/mpv`) has the filter `rife`, which takes commands and says how it does as metadata. An mpv of the system on Linux uses the filter `vapoursynth`
-  with the script of mpv-lazy (`players/mpv-lazy`) and two files. Without VapourSynth, plugin or GPU the video plays as it is and the panel says why; mpv tells that only in its log (`user_filter_wrapper`, `vf`).
+- New frames (`desktop/new_frames.dart`): our mpv (`players/mpv` of rife.cpp) has the filter `rife`, which takes commands and says how it does as metadata. An mpv of the system on Linux uses the filter `vapoursynth`
+  with the script for mpv-lazy that comes with the engine, and two files. Without VapourSynth, plugin or GPU the video plays as it is and the panel says why; mpv tells that only in its log (`user_filter_wrapper`, `vf`).
 - `Models` (page "Settings") asks `model.list` for the models and their files, and GitHub only when the page is opened. The chosen one goes to the player with `Player.smooth`.
 - `SpeedTest` runs `device.presets` while nothing plays, once per GPU, driver, model and version, and at every later start for two seconds (`extent=brief`), because computers lower their clock: the times of 1080p become the new
   ones, and where they are more than 15% off the whole test follows. One look per start, never a loop. The panel `ui/preparation.dart` on the page of the tools shows it, and one line on that of the player while something is not ready: kernels are counted by the program, nothing is guessed from time; the page "This device" adds `device.rates`. What the presets are is decided by the program and not here. Before the test

@@ -3,7 +3,7 @@ import 'dart:js_interop';
 import '../ports/comparison_store.dart';
 import 'engine.dart';
 
-/// Comparisons among the browser's own files (web/src/tools.ts).
+/// Comparisons among the browser's own files (src/tools.ts in the package of the engine for npm).
 class WebComparisons implements ComparisonStore {
   const WebComparisons();
 

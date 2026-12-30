@@ -1,6 +1,6 @@
 | | Windows | Linux |
 |---|---|---|
-| **Use it on videos**: RIFE Kit, the tools in one window: frame interpolation, slow motion, comparison, a player, the speed of your GPU | [installer](https://github.com/playeriv65/rife.cpp/releases/download/kit-v0.1.0/RIFE-Kit-0.1.0-windows-x64-setup.exe), [folder without installation](https://github.com/playeriv65/rife.cpp/releases/download/kit-v0.1.0/RIFE-Kit-0.1.0-windows-x64-portable.zip) | [folder](https://github.com/playeriv65/rife.cpp/releases/download/kit-v0.1.0/RIFE-Kit-0.1.0-linux-x64.tar.gz), needs mpv 0.40 and ffmpeg |
+| **Use it on videos**: RIFE Kit, the tools in one window: frame interpolation, slow motion, comparison, a player, the speed of your GPU | [installer](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-setup.exe), [folder without installation](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-portable.zip) | [folder](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-linux-x64.tar.gz), needs mpv 0.40 and ffmpeg |
 
 ## What changed
 
@@ -16,7 +16,7 @@ The model comes along. More and newer ones: the page "Settings" of RIFE Kit, or 
 RIFE Kit brings a short demo, an excerpt of Tears of Steel, (CC) Blender Foundation | mango.blender.org, CC BY 3.0.
 
 **Tested** on NVIDIA under Linux and on a Radeon 780M under Windows.
-[Tell us](https://github.com/playeriv65/rife.cpp/issues/new/choose) if a picture is wrong or a driver stops; `rife device.benchmark` checks both.
+[Tell us](https://github.com/playeriv65/rife-kit/issues/new/choose) if a picture is wrong or a driver stops; `rife device.benchmark` checks both.
 
 **Known limits**
 - The files for Windows are not signed yet, so SmartScreen may warn at the first start.
@@ -26,7 +26,7 @@ RIFE Kit brings a short demo, an excerpt of Tears of Steel, (CC) Blender Foundat
 
 | | Windows | Linux |
 |---|---|---|
-| **处理视频**：RIFE Kit，一个窗口里的工具箱：补帧、慢动作、对比、播放器、显卡测速 | [安装包](https://github.com/playeriv65/rife.cpp/releases/download/kit-v0.1.0/RIFE-Kit-0.1.0-windows-x64-setup.exe)，[免安装的文件夹](https://github.com/playeriv65/rife.cpp/releases/download/kit-v0.1.0/RIFE-Kit-0.1.0-windows-x64-portable.zip) | [文件夹](https://github.com/playeriv65/rife.cpp/releases/download/kit-v0.1.0/RIFE-Kit-0.1.0-linux-x64.tar.gz)，需要系统里有 mpv 0.40 和 ffmpeg |
+| **处理视频**：RIFE Kit，一个窗口里的工具箱：补帧、慢动作、对比、播放器、显卡测速 | [安装包](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-setup.exe)，[免安装的文件夹](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-portable.zip) | [文件夹](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-linux-x64.tar.gz)，需要系统里有 mpv 0.40 和 ffmpeg |
 
 ## 变化
 
@@ -40,10 +40,10 @@ RIFE Kit 的第一个版本：用 [RIFE](https://github.com/hzwer/Practical-RIFE
 
 RIFE Kit 带一小段演示，选自 Tears of Steel，(CC) Blender Foundation | mango.blender.org，CC BY 3.0。
 
-**测试过：** Linux 上的 NVIDIA，Windows 上的 Radeon 780M。画面不对或驱动停止响应请[告诉我们](https://github.com/playeriv65/rife.cpp/issues/new/choose)，`rife device.benchmark` 会检查这两点。
+**测试过：** Linux 上的 NVIDIA，Windows 上的 Radeon 780M。画面不对或驱动停止响应请[告诉我们](https://github.com/playeriv65/rife-kit/issues/new/choose)，`rife device.benchmark` 会检查这两点。
 
 **已知限制**
 - Windows 的文件还没有签名，第一次打开时 SmartScreen 可能会提醒。
 - 换了显卡或更新了驱动之后要重新编译着色器。这几秒里（手机最多半分钟）影片按原来的帧播放，编译好就开始补帧。
 
-[Code signing policy](https://github.com/playeriv65/rife.cpp/blob/main/docs/code_signing.md)
+[Code signing policy](https://github.com/playeriv65/rife-kit/blob/main/docs/code_signing.md)

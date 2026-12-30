@@ -7,12 +7,12 @@
     "types": ["@webgpu/types"],
     "strict": true,
     "skipLibCheck": true,
+    "paths": { "rife.cpp/*": ["../engine/npm/dist/*"] },
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "outDir": "dist",
     "rootDir": "src"
   },
-  "include": ["src"],
-  "exclude": ["src/index.ts", "src/between.ts"]
+  "include": ["src"]
 }

@@ -1,5 +1,5 @@
 // What new frames come to, from what the player says of itself. As PlayerStatus in app/lib/src/model/player_status.dart, which RIFE Kit uses in a browser too; both are tested with app/test/data/figures.json
-import type { Status } from './player.js';
+import type { Status } from 'rife.cpp/player';
 
 export interface Figures {
   fps: number; // pictures per second that are to be seen

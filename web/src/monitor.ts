@@ -1,7 +1,7 @@
 // The performance monitor in a corner of the video: the performance panel of RIFE Kit (app/lib/src/ui/player/performance.dart), as elements of a page. Its box has a fixed size and is closed off, so that
 // another number in it lays out and draws nothing else of the page; nothing of it moves, and the mouse goes through it
 import { figures, rateOf, seenOf } from './figures.js';
-import type { Status } from './player.js';
+import type { Status } from 'rife.cpp/player';
 import { line, nameOf, say, type Language, type Now } from './words.js';
 
 const SECONDS = 60; // that the bars show

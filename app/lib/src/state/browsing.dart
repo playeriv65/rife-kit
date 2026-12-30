@@ -96,7 +96,7 @@ class Browsing extends ChangeNotifier {
   /// More pages than these do not stay in memory; an older one is loaded again when its tab is chosen.
   static const _most = 4;
 
-  /// What the engine in a page reads of the settings (web/src/choice.ts). Presets that were found for the engine of the films do not hold for that of the pages, which times itself with the first video.
+  /// What the engine in a page reads of the settings (web/src/kept.ts). Presets that were found for the engine of the films do not hold for that of the pages, which times itself with the first video.
   static const _shared = ['level', 'language', 'monitor'];
 
   /// By host: `false`, no new frames; `true`, the page for computers.

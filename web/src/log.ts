@@ -293,7 +293,7 @@ export function onSend(open: (closed: () => void) => void): void {
 const why = button(chinese ? '为什么慢' : 'Why slow', async () => {
   why.disabled = true;
   try {
-    const { causes } = await import('./causes.js');
+    const { causes } = await import('rife.cpp/causes');
     const files = new URL('../../files/', document.baseURI);
     const { models } = (await (await fetch(new URL('models.json', files))).json()) as { models: { tags: string[]; url: string }[] };
     const model = models.find(({ tags }) => tags.includes('recommended'))!.url.split('/releases/download/')[1];

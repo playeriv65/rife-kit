@@ -25,7 +25,7 @@ async function probe(put) {
   const engine = new URL('engine/', document.baseURI).href;
   const [{ needs, Rife }, { rates }, { models }] = await Promise.all([
     import(`${engine}rife.js`),
-    import(`${engine}kit.js`),
+    import(`${engine}actions.js`),
     fetch(new URL('../../files/models.json', document.baseURI)).then((a) => a.json()),
   ]);
   const { url } = models.find((m) => m.tags.includes('recommended'));

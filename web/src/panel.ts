@@ -1,6 +1,7 @@
 // The panel of the extension: the switch, what is seen now, the presets, the time per new frame, the site. The popup of the toolbar's button (extension/popup.js) shows
 // it. It keeps nothing: `draw` gets what the page and the settings say, and `act` tells background.js what to do
-import { measured, wanted, type Choice, type Kept } from './choice.js';
+import { measured, wanted } from 'rife.cpp/choice';
+import type { Choice, Kept } from './kept.js';
 import { icon } from './labels.js';
 import { languageOf, line, manual, nameOf, presets, say, type Now } from './words.js';
 

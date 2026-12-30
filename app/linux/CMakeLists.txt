@@ -101,7 +101,7 @@ install(DIRECTORY share DESTINATION "${CMAKE_INSTALL_PREFIX}"
 # The settings, scripts and fonts of the player
 install(DIRECTORY ../player/ DESTINATION "${CMAKE_INSTALL_PREFIX}/player/settings"
   COMPONENT Runtime)
-install(FILES ../../players/mpv-lazy/MEMC_RIFE_VK.vpy DESTINATION "${CMAKE_INSTALL_PREFIX}/player/settings"
+install(FILES ../../engine/source/players/mpv-lazy/MEMC_RIFE_VK.vpy DESTINATION "${CMAKE_INSTALL_PREFIX}/player/settings"
   RENAME rife.vpy COMPONENT Runtime)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"

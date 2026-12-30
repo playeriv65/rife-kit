@@ -1,20 +1,17 @@
 {
-  "name": "rife-web",
+  "name": "rife-kit-web",
   "version": "0.1.0",
-  "description": "RIFE frame interpolation in the browser on WebGPU",
+  "description": "RIFE Kit in a browser: extension, page, and what the app for Android puts into pages",
   "license": "Apache-2.0",
   "type": "module",
   "private": true,
-  "exports": "./dist/rife.js",
   "scripts": {
     "build": "node build.mjs",
-    "package": "node npm/build.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@webgpu/types": "^0.1.66",
     "esbuild": "^0.28.2",
-    "mediabunny": "1.66.8",
     "prettier": "^3.7.4",
     "typescript": "^5.9.3"
   }
