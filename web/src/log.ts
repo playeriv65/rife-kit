@@ -149,7 +149,10 @@ function watch(device: GPUDevice): void {
   const kept = <T extends GPUBuffer | GPUTexture>(object: T, bytes: number, what: string): T => {
     of.add(object, bytes, what);
     const end = object.destroy.bind(object);
-    object.destroy = () => (of.remove(object), end());
+    object.destroy = (): undefined => {
+      of.remove(object);
+      end();
+    };
     return object;
   };
   device.createBuffer = (d) => kept(buffer(d) as GPUBuffer, d.size, 'buffer');
