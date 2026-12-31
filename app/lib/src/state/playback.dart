@@ -452,7 +452,10 @@ class Playback extends ChangeNotifier {
     (await player.start(picture, _preferences.language)).listen(
       (status) {
         if (status.fullScreen != _status.fullScreen) window.setFullScreen(status.fullScreen);
-        if (status.title != _status.title) window.setTitle(status.title.isEmpty ? _name : '${status.title} – $_name');
+        if (status.title != _status.title) {
+          // A comparison is a file of ours in the cache
+          window.setTitle(status.title.isEmpty || _compares ? _name : '${status.title} – $_name');
+        }
         final another = status.address != _status.address;
         if (status.playing != _status.playing) handheld?.playing(status.playing);
         final seen = status.turned ? (status.height, status.width) : (status.width, status.height);

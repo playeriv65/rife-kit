@@ -338,6 +338,7 @@ void main() {
       expect(player.opened.single, (address: '$output.part', start: Duration.zero));
       expect((player.loops, player.grows), (false, const Duration(seconds: 10)));
       await play(tester);
+      expect(window.title, 'RIFE Kit'); // and not the name of a file in the cache
       expect(player.smoothed.nonNulls, isEmpty);
       expect(find.text('Original'), findsNWidgets(2));
       expect(find.textContaining('720 lines, 4 blocks'), findsOneWidget);
