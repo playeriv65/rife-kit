@@ -78,7 +78,8 @@ class EngineFolder {
     RandomAccessFile? file;
     try {
       final path = File(p.join(folders.cache, name))..parent.createSync(recursive: true);
-      return file = path.openSync(mode: FileMode.append)..lockSync(mode);
+      file = path.openSync(mode: FileMode.append);
+      return file..lockSync(mode);
     } on FileSystemException {
       file?.closeSync();
       return null;
