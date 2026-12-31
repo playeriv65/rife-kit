@@ -236,6 +236,9 @@ void main() {
       ['a', 'm', 'smooth', 'always'],
     );
     expect(asked.where((one) => !one.$2.containsKey('folder') && one.$1 == 'player.list'), isEmpty);
+    // Else nobody could take back what was put into one that is nowhere where players are looked for
+    await players.look();
+    expect([for (final player in players.all!) player.id], ['a', 'b', 'c']);
     players.dispose();
     test.dispose();
   });

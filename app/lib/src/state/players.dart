@@ -60,7 +60,8 @@ class Players extends ChangeNotifier {
   Future<void> look() async {
     try {
       final found = <String, FoundPlayer>{};
-      for (final folder in [null, ..._shown]) {
+      for (final folder in {null, ..._known, ..._shown}) {
+        if (found.containsKey(folder)) continue;
         for (final player in await _list(folder)) {
           found[player.id] = player;
         }
