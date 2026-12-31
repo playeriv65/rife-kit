@@ -4,11 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../model/action.dart';
+import '../model/network.dart';
 import '../ports/engines.dart';
 import '../ports/rife.dart';
 import 'idle.dart';
 import 'log.dart';
 import 'models.dart';
+import 'players.dart';
 import 'preferences.dart';
 import 'speed_test.dart';
 
@@ -143,14 +145,15 @@ class EngineUpdates extends ChangeNotifier {
 
   /// The two in turn, twice, so that a clock that falls or rises meanwhile counts for both. null: something came between.
   Future<EngineTrial?> _try(String version, Rife candidate, Completer<void> abort) async {
-    final model = _models.current?.id;
-    if (model == null) return null;
+    final network = _models.current, model = network?.id;
+    if (network == null || model == null) return null;
     final late = Timer(_longest, () {
       if (!abort.isCompleted) abort.complete();
     });
     EngineTrial refused(String reason) => EngineTrial(version, this.version, reason: reason);
     var processor = false, settled = true;
     final times = {candidate: <String, double>{}, _rife: <String, double>{}};
+    final bool? plays;
     try {
       for (final engine in [candidate, _rife, candidate, _rife]) {
         final Json result;
@@ -174,12 +177,15 @@ class EngineUpdates extends ChangeNotifier {
           times[engine]!.update(level, (before) => math.min(before, ms), ifAbsent: () => ms);
         }
       }
+      plays = await _plays(version, network, abort.future);
+      if (!late.isActive) return refused('failed');
     } finally {
       late.cancel();
     }
+    if (plays == null) return null;
     final before = times[_rife]!, after = times[candidate]!;
     final level = before.keys.where(after.containsKey).lastOrNull;
-    if (level == null) return refused('failed');
+    if (level == null || !plays) return refused('failed');
     final slower = SpeedTest.ratio(before, after) > _slower;
     // Others used the GPU meanwhile: enough to see that it is as fast, not to refuse it for good
     if (slower && !settled) return null;
@@ -191,6 +197,27 @@ class EngineUpdates extends ChangeNotifier {
       afterMs: after[level],
       level: level,
     );
+  }
+
+  /// Whether films get new frames from the engine [version] where the one before makes them, too. null: something came between.
+  Future<bool?> _plays(String version, Network model, Future<void> abort) async {
+    Future<String?> wrong(String engine) async {
+      try {
+        await _engines.play(engine, model, players: Players.knownIn(_preferences).isNotEmpty, abort: abort);
+        return null;
+      } on EngineException catch (e) {
+        _log?.add('kit', 'engine $engine: $e');
+        return e.code;
+      }
+    }
+
+    final newer = await wrong(version);
+    if (newer != 'not_loaded') return newer == null ? true : null;
+    return switch (await wrong(this.version)) {
+      null => false,
+      'not_loaded' => true, // no fault of the newer one
+      _ => null,
+    };
   }
 
   /// A film or a job needs the GPU.

@@ -37,7 +37,7 @@ class MpvProcess implements MpvHost {
   final EngineFolder _engine;
 
   /// Whether this mpv is ours, which has the filter for new frames in it. That of the system needs VapourSynth.
-  final bool _own;
+  final bool own;
 
   /// The mpv in the folder `player` beside this program, or on Linux without one that of the system; `RIFE_MPV` names another
   /// program instead. The settings are always ours.
@@ -46,7 +46,7 @@ class MpvProcess implements MpvHost {
     final own = Platform.isWindows || File(mpv).existsSync();
     return MpvProcess._(Platform.environment['RIFE_MPV'] ?? (own ? mpv : 'mpv'), folders, engine, own);
   }
-  MpvProcess._(this.program, this._folders, this._engine, this._own);
+  MpvProcess._(this.program, this._folders, this._engine, this.own);
 
   @override
   String address(String name) => Platform.isWindows ? '\\\\.\\pipe\\$name' : p.join(Directory.systemTemp.path, name);
@@ -77,7 +77,7 @@ class MpvProcess implements MpvHost {
 
   @override
   NewFrames newFrames(String files) =>
-      _own ? RifeFilter(library: _engine.library, cache: _folders.kernels) : VapourSynthFilter(files);
+      own ? RifeFilter(library: _engine.library, cache: _folders.kernels) : VapourSynthFilter(files);
 
   @override
   Screen? get screen => null;

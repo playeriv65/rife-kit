@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rife_panel/src/ports/computer.dart';
+import 'package:rife_panel/src/ports/rife.dart';
 import 'package:rife_panel/src/state/engine_updates.dart';
 import 'package:rife_panel/src/state/idle.dart';
 import 'package:rife_panel/src/state/models.dart';
@@ -95,6 +96,61 @@ void main() {
     await isRefused('failed');
   });
 
+  test('one that makes no new frames where films play is refused, unless the one before makes none either', () async {
+    engines.wrong['0.2.3'] = 'not_loaded';
+    await start();
+    await compare();
+    expect((EngineUpdates.chosen(preferences), updates.last!.reason), (null, 'failed'));
+    expect(engines.played, ['0.2.3', '0.2.2']);
+    engines.wrong['0.2.2'] = 'not_loaded';
+    await start();
+    await compare();
+    expect(EngineUpdates.chosen(preferences), '0.2.3');
+    // A film came between, or a player was open: the next start decides
+    engines.wrong['0.2.3'] = 'cancelled';
+    await start();
+    await compare();
+    expect((EngineUpdates.chosen(preferences), updates.last), (null, null));
+  });
+
+  test('a player in which the new engine makes no frames has a working one again, and is left alone', () async {
+    final done = <String>[];
+    var inside = '0.2.1';
+    Object answer(MemoryRife rife, String action) {
+      if (action != 'player.list') done.add('$action ${rife.version}');
+      if (action == 'player.setup') inside = rife.version;
+      if (action == 'player.check') {
+        return inside == '0.2.3' ? throw const RifeException('plugin_not_loaded', '') : {'new_frames': 11};
+      }
+      return {
+        'items': [
+          {
+            ...{'id': 'a', 'name': 'mpv', 'kind': 'mpv', 'state': 'update', 'running': false, 'version': inside},
+            'setup': {'model': 'm', 'level': 'smooth', 'start': 'always', 'key': 'TAB', 'status_key': ''},
+          },
+        ],
+      };
+    }
+
+    for (final rife in [old, candidate]) {
+      rife.players = (action, _, {required dryRun}) => answer(rife, action);
+    }
+    preferences = await Preferences.load(
+      MemoryStore({
+        'players': ['a'],
+      }),
+    );
+    final models = Models(candidate, preferences, () {}), test = SpeedTest(candidate, preferences, models);
+    final players = Players(candidate, preferences, models, test, engines: MemoryEngines('0.2.3', first: old));
+    await players.renew();
+    expect((done.last, inside), ('player.check 0.2.3', '0.2.2'));
+    done.clear();
+    await players.renew();
+    expect(done, isEmpty);
+    players.dispose();
+    test.dispose();
+  });
+
   test('a film ends the trial, and the next start begins it anew', () async {
     await start();
     updates.interrupt();
@@ -154,6 +210,7 @@ void main() {
     old.players = (action, arguments, {required dryRun}) {
       asked.add((action, arguments));
       return {
+        'new_frames': 11,
         'items': switch (arguments['folder']) {
           'a' => [player('a', 'update')],
           'b' => [player('b', 'update', running: true)],

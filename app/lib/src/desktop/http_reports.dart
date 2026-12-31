@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../ports/reports.dart';
+import 'system_proxy.dart';
 
 class HttpReports implements Reports {
   final Uri _address;
@@ -31,6 +32,8 @@ class HttpReports implements Reports {
   }
 
   Future<String> _send(HttpClient client, Uri address, List<int> body) async {
+    final way = await systemProxy(address);
+    client.findProxy = (_) => way;
     final request = await client.postUrl(address);
     request.headers.contentType = ContentType('application', 'gzip');
     request.contentLength = body.length;

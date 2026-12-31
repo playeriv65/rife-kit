@@ -27,11 +27,12 @@ After a change of the engine's kernels: the workflow `webkit`, because Safari re
 
 # Updates of the engine
 
-RIFE Kit for Windows and Linux looks once a day in the signed list of rife.cpp, on the site and on GitHub, for an engine with the same first two numbers (`app/lib/src/desktop/newer_engines.dart`), and tries it beside its own while the computer is idle (`app/lib/src/state/engine_updates.dart`). How an engine gets into the list, and how **you** make the key:
+RIFE Kit for Windows and Linux looks once a day in the signed list of rife.cpp, on the site and on GitHub, for an engine with the same first two numbers (`app/lib/src/desktop/newer_engines.dart`), and tries it beside its own while the computer is idle (`app/lib/src/state/engine_updates.dart`): its speed and pictures as a program, then a few new frames where films play, in our mpv and on Windows as the plugin of another player (`app/lib/src/desktop/playback_trial.dart`). How an engine gets into the list, and how **you** make the key:
 [release.md of rife.cpp](https://github.com/playeriv65/rife.cpp/blob/main/docs/release.md#updates-of-rife-kit).
 
-The public key, 32 bytes in base64, is the variable `RIFE_ENGINE_KEY` of this repository; the builds take it as they take `RIFE_REPORTS_ADDRESS`. **There is none yet: a program without it looks for nothing and has no switch.** Before a release without the key, take the paragraph on engine updates out of
-[code_signing.md](code_signing.md#privacy) and `app/windows/installer/privacy.*.txt`. Another key later: programs that are out know only theirs and stop updating, so they need a new RIFE Kit.
+The public key, 32 bytes in base64, is the variable `RIFE_ENGINE_KEY` of this repository; the builds take it as they take `RIFE_REPORTS_ADDRESS`. A build without it, such as one of your own, looks for nothing and has no switch. The private key is the secret `ENGINES_KEY` of the environment `engines` of rife.cpp, and there is no copy elsewhere. If it is lost: a new pair of keys, and a new RIFE Kit with the new public key; programs that are out know only theirs and stop updating.
+
+Downloads and reports go over the proxy of the environment, else on Windows over the one that is set there, also by a script (`app/lib/src/desktop/system_proxy.dart`). SOCKS and proxies that want a Windows login are not supported.
 
 To try it: a key of your own, `--dart-define=ENGINE_KEY=<public key> --dart-define=ENGINE_LISTS=http://127.0.0.1:<port>/files/engines.json`, a file `tools/version` with a smaller number, and a list made by `tools/engines.py` there with the private key in `ENGINES_KEY`.
 

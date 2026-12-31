@@ -165,7 +165,7 @@ class _PanelAppState extends State<PanelApp> {
   };
   late final _tuning = widget.browser ? null : Tuning(widget.rife, widget.preferences, _models, _devices);
   late final _players = widget.setsUpPlayers
-      ? Players(widget.rife, widget.preferences, _models, _devices.speedTest)
+      ? Players(widget.rife, widget.preferences, _models, _devices.speedTest, engines: widget.engines)
       : null;
   late final _browserExtension = switch (widget.browsers) {
     final browsers? => BrowserExtension(browsers, widget.preferences, stores: widget.stores),
@@ -237,8 +237,8 @@ class _PanelAppState extends State<PanelApp> {
     super.initState();
     if (widget.video case final video?) _playback.open(video);
     if (_updates case final updates?) {
+      if (_players case final players? when updates.automatic) _idle.run(players.renew);
       updates.start();
-      if (updates.automatic) _players?.renew();
     }
     Listenable.merge([_playback, _queue, _devices, _devices.speedTest, _tuning]).addListener(_worked);
     _lifecycle = AppLifecycleListener(

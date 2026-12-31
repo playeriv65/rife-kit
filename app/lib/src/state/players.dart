@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../model/action.dart';
 import '../model/found_player.dart';
 import '../model/smoothing.dart';
+import '../ports/engines.dart';
 import '../ports/rife.dart';
 import 'models.dart';
 import 'preferences.dart';
@@ -20,11 +21,19 @@ class Players extends ChangeNotifier {
   final Preferences _preferences;
   final Models _models;
   final SpeedTest _speedTest;
-  Players(this._rife, this._preferences, this._models, this._speedTest);
+
+  /// null: there is only this one.
+  final Engines? _engines;
+  Players(this._rife, this._preferences, this._models, this._speedTest, {this._engines});
 
   /// The folders of those that have new frames from us. They stay on this computer: only in these is looked for what a newer engine changes.
   static const _ours = 'players';
-  List<String> get _known => (_preferences[_ours] as List? ?? const []).cast();
+  List<String> get _known => knownIn(_preferences);
+  static List<String> knownIn(Preferences preferences) => (preferences[_ours] as List? ?? const []).cast();
+
+  /// The engine, by its version, that made no new frames in a player, by its folder. That player has the engine that came with this program.
+  static const _refused = 'playersRefused';
+  Json get _refusals => {...?_preferences[_refused] as Json?};
 
   /// null before the first look.
   List<FoundPlayer>? get all => _all;
@@ -92,6 +101,21 @@ class Players extends ChangeNotifier {
     if (_speedTest.measured case final sizes when sizes.isNotEmpty) 'known': jsonEncode(sizes),
   };
 
+  /// Puts the engine of this start into [player]. If it makes no new frames there, the one that came with this program takes its place again.
+  Future<void> _put(String player, Map<String, Object> arguments) async {
+    await _rife.run('player.setup', arguments);
+    final first = _engines?.first;
+    try {
+      await _check(player);
+      if (_refusals.containsKey(player)) _preferences[_refused] = _refusals..remove(player);
+    } on RifeException catch (e) {
+      if (first == null || !const {'plugin_not_loaded', 'no_new_frames', 'player_failed'}.contains(e.code)) rethrow;
+      await first.run('player.setup', arguments);
+      _preferences[_refused] = _refusals..[player] = _engines!.running;
+      await _check(player);
+    }
+  }
+
   /// Brings the engine of this start into the players that were set up with an older one, as they were set up. One that runs waits for the next start.
   Future<void> renew() async {
     if (_known.isEmpty) return;
@@ -102,11 +126,11 @@ class Players extends ChangeNotifier {
       notifyListeners();
       try {
         for (final player in await _list(id)) {
-          if (player.setup case final setup? when player.state == SetupState.update && !player.running) {
-            await _rife.run('player.setup', {
-              ..._arguments(player.id, setup.level, always: setup.always),
-              'model': setup.model,
-            });
+          if (player.setup case final setup?
+              when player.state == SetupState.update &&
+                  !player.running &&
+                  (_engines == null || _refusals[player.id] != _engines.running)) {
+            await _put(player.id, {..._arguments(player.id, setup.level, always: setup.always), 'model': setup.model});
           }
         }
       } on RifeException {
@@ -128,19 +152,17 @@ class Players extends ChangeNotifier {
 
   /// Sets it up and lets it show that it works.
   Future<void> setUp(FoundPlayer player, Preset preset, {required bool always}) => _with(player, () async {
-    await _rife.run('player.setup', _arguments(player.id, preset.name, always: always));
-    await look();
-    await _check(player);
+    await _put(player.id, _arguments(player.id, preset.name, always: always));
   });
 
   Future<void> restore(FoundPlayer player) => _with(player, () => _rife.run('player.restore', {'player': player.id}));
 
-  Future<void> check(FoundPlayer player) => _with(player, () => _check(player));
+  Future<void> check(FoundPlayer player) => _with(player, () => _check(player.id));
 
-  Future<void> _check(FoundPlayer player) async {
+  Future<void> _check(String player) async {
     _speedTest.end(); // it would need the GPU at the same time
-    final result = await _rife.run('player.check', {'player': player.id});
-    _checked[player.id] = (newFrames: result['new_frames']! as int, failure: null);
+    final result = await _rife.run('player.check', {'player': player});
+    _checked[player] = (newFrames: result['new_frames']! as int, failure: null);
   }
 
   Future<void> _with(FoundPlayer player, Future<void> Function() work) async {

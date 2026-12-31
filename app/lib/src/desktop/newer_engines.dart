@@ -8,12 +8,15 @@ import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 
 import '../model/action.dart';
+import '../model/network.dart';
 import '../ports/engines.dart';
 import '../ports/rife.dart';
 import 'engine_folder.dart';
 import 'file_store.dart';
 import 'folders.dart';
+import 'playback_trial.dart';
 import 'process_rife.dart';
+import 'system_proxy.dart';
 
 /// Newer engines from the releases of rife.cpp. Its signed list says which there are (docs/release.md there, "Updates of RIFE Kit").
 class NewerEngines implements Engines {
@@ -26,7 +29,10 @@ class NewerEngines implements Engines {
   /// Of the list, all of which are asked, so that no single one can hold a newer list back. The files that it names lie beside the first one too, in folders named like the releases.
   final List<Uri> _lists;
   final void Function(String line)? _said;
-  NewerEngines(this._folders, this._present, this._key, this._lists, {this._said});
+
+  /// The way to an address, see [systemProxy].
+  final Future<String> Function(Uri address) _proxy;
+  NewerEngines(this._folders, this._present, this._key, this._lists, {this._said, this._proxy = systemProxy});
 
   static final _system = Platform.isWindows ? 'windows-x64' : 'linux-x64';
   static const _patience = Duration(seconds: 30);
@@ -36,6 +42,15 @@ class NewerEngines implements Engines {
 
   @override
   String get running => _present;
+
+  @override
+  Rife? get first {
+    final shipped = EngineFolder.shipped(_folders);
+    return shipped.version == _present ? null : _program(shipped);
+  }
+
+  ProcessRife _program(EngineFolder engine) =>
+      ProcessRife(engine.program, environment: engine.environment, said: _said);
 
   /// Held until this program ends: another one would take the files away from under the trial.
   RandomAccessFile? _alone;
@@ -147,7 +162,17 @@ class NewerEngines implements Engines {
     }
     final folder = EngineFolder.find(_folders, of.version);
     if (folder == null) throw EngineException('damaged', 'the engine ${of.version} is not whole');
-    return ProcessRife(folder.program, environment: folder.environment, said: _said);
+    return _program(folder);
+  }
+
+  @override
+  Future<void> play(String version, Network model, {required bool players, Future<void>? abort}) async {
+    final folder =
+        EngineFolder.find(_folders, version) ?? (version == _present ? EngineFolder.shipped(_folders) : null);
+    if (folder == null) throw EngineException('damaged', 'the engine $version is not whole');
+    // The plugin leaves kernels in the user's folders, as in every player; a portable copy does that only where it has set up one
+    final inPlayers = Platform.isWindows && (players || !_folders.portable);
+    await PlaybackTrial(_folders, folder, _said).run(model, inPlayers: inPlayers, abort: abort);
   }
 
   Future<void> _package(({String version, Uri url, int size, String sha256}) of, File to, Future<void>? abort) async {
@@ -226,7 +251,7 @@ class NewerEngines implements Engines {
       }),
     );
     try {
-      final answer = await (await client.getUrl(address)).close().timeout(_patience);
+      final answer = await _answer(client, address);
       if (answer.statusCode != HttpStatus.ok) {
         throw EngineException('no_connection', '$address: status ${answer.statusCode}');
       }
@@ -237,9 +262,26 @@ class NewerEngines implements Engines {
     } on FileSystemException {
       rethrow;
     } on Exception catch (e) {
-      throw cancelled ? const EngineException('cancelled', 'cancelled') : EngineException('no_connection', '$e');
+      throw cancelled
+          ? const EngineException('cancelled', 'cancelled')
+          : EngineException('no_connection', '$address: ${reasonOf(e)}');
     } finally {
       client.close(force: true);
+    }
+  }
+
+  /// Follows redirects itself, as each may need another proxy.
+  Future<HttpClientResponse> _answer(HttpClient client, Uri address) async {
+    for (var at = address, left = 5; ; left--) {
+      final way = await _proxy(at).timeout(_patience);
+      client.findProxy = (_) => way;
+      final request = await client.getUrl(at)
+        ..followRedirects = false;
+      final answer = await request.close().timeout(_patience);
+      final to = answer.headers.value(HttpHeaders.locationHeader);
+      if (!answer.isRedirect || to == null || left == 0) return answer;
+      await answer.drain<void>();
+      at = at.resolve(to);
     }
   }
 }

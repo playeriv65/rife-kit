@@ -146,6 +146,33 @@ void main() {
     expect(Directory(p.join(folders.program, 'tools')).existsSync(), isTrue);
   });
 
+  test('every address is asked over its own proxy, also behind a redirect, and none is named when it fails', () async {
+    await publish([]);
+    served['/main/engines.json'] = served.remove('/files/engines.json')!;
+    final proxy = await HttpServer.bind(InternetAddress.loopbackIPv4, 0), over = <Uri>[];
+    addTearDown(() => proxy.close(force: true));
+    proxy.listen((request) {
+      over.add(request.uri);
+      request.response
+        ..statusCode = 302
+        ..headers.set('location', 'http://127.0.0.1:${server.port}/main/engines.json')
+        ..close();
+    });
+    NewerEngines through(int port) => NewerEngines(folders, '0.2.2', public, [
+      Uri.parse('http://site.test/engines.json'),
+    ], proxy: (address) async => address.host == 'site.test' ? 'PROXY 127.0.0.1:$port' : 'DIRECT');
+    expect(await through(proxy.port).newer(), null);
+    expect((over.single, asked.single.uri.path), (Uri.parse('http://site.test/engines.json'), '/main/engines.json'));
+    final gone = proxy.port;
+    await proxy.close(force: true);
+    await expectLater(
+      through(gone).newer(),
+      throwsA(
+        isA<EngineException>().having((e) => '$e', 'text', isNot(anyOf(contains('127.0.0.1'), contains('$gone')))),
+      ),
+    );
+  });
+
   test('one with a file missing is not used', () async {
     await publish([await release('0.2.3')]);
     final all = engines();

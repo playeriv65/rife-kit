@@ -108,6 +108,15 @@ jobs:
           build/ffmpeg/ffprobe.exe -v error -of csv=p=0 -show_entries stream=codec_name,pix_fmt build/editing.mov | tr -d '\r' | tee build/editing.txt
           printf 'prores,yuv422p10le\npcm_s24le\n' | diff - build/editing.txt
       - run: flutter build windows --release --dart-define=REPORTS=${{ vars.RIFE_REPORTS_ADDRESS }} --dart-define=ENGINE_KEY=${{ vars.RIFE_ENGINE_KEY }}
+      - name: The trial of an engine, in our mpv and as the plugin of another player, on the processor
+        shell: bash
+        run: |
+          python ../tools/engine.py get program-windows-x64 library-windows-x64 mpv-windows-x64
+          mkdir -p build/kit/player && cp -r ../engine/program-windows-x64 build/kit/tools && mkdir build/kit/tools/players
+          cp build/mpv/mpv.exe ../engine/library-windows-x64/bin/rife.dll build/kit/player/
+          cp ../engine/mpv-windows-x64/{rifecpp.dll,mpv-lazy/MEMC_RIFE_VK.vpy,mpv-lazy/rife.lua} build/kit/tools/players/
+          PYTHONPATH=../tools python -c "import json, package; from pathlib import Path; kit, assets = Path('build/kit/tools'), Path('build/assets'); package.assets(assets); package.add_runtime(kit / 'players', assets); (kit / 'version').write_text(json.loads((kit / 'files.json').read_text())['version'])"
+          RIFE_KIT="$(cygpath -w "$PWD/build/kit")" flutter test test/desktop/playback_trial_test.dart
       - name: The player in the window, with real mouse and keys
         shell: bash
         run: |

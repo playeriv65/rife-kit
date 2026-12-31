@@ -1,3 +1,4 @@
+import 'package:rife_panel/src/model/network.dart';
 import 'package:rife_panel/src/ports/engines.dart';
 import 'package:rife_panel/src/ports/rife.dart';
 
@@ -16,7 +17,20 @@ class MemoryEngines implements Engines {
 
   /// How often the list was asked for, and engines were fetched.
   int asked = 0, fetched = 0;
-  MemoryEngines(this.running, {this.offered});
+
+  @override
+  MemoryRife? first;
+
+  /// Why an engine makes no new frames where films play, by its version; and which had to.
+  final Map<String, String> wrong = {};
+  final List<String> played = [];
+  MemoryEngines(this.running, {this.offered, this.first});
+
+  @override
+  Future<void> play(String version, Network model, {required bool players, Future<void>? abort}) async {
+    played.add(version);
+    if (wrong[version] case final code?) throw EngineException(code, '');
+  }
 
   @override
   Future<NewerEngine?> newer() async {

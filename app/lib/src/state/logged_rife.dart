@@ -76,8 +76,8 @@ class LoggedRife implements Rife {
     }
   }
 
-  /// What went wrong with a file is said by the code; the message names the file.
-  static String _why(RifeException e) => e.code.startsWith(RegExp('input_|output_')) ? e.code : '$e';
+  /// What went wrong with a file or a connection is said by the code; the message names the file, or the proxy.
+  static String _why(RifeException e) => e.code.startsWith(RegExp('input_|output_|no_connection')) ? e.code : '$e';
 
   @override
   Stream<Uint8List> frames(
