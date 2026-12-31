@@ -149,9 +149,10 @@ jobs:
           output-artifact-directory: out
       - run: choco install ffmpeg -y --no-progress > /dev/null && pip install -q pytest psutil pynput pillow
       - name: Install, start, play, uninstall
+        timeout-minutes: 20 # usually 2; one that hangs is cancelled without its log
         run: |
           mkdir shots
-          pytest -v app/window_test/test_package.py --no-gpu --portable="$(ls packages/*-portable.zip)" --setup="$(ls out/*-setup.exe)" --shots=shots
+          pytest -v -o faulthandler_timeout=300 app/window_test/test_package.py --no-gpu --portable="$(ls packages/*-portable.zip)" --setup="$(ls out/*-setup.exe)" --shots=shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
