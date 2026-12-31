@@ -39,6 +39,10 @@ class NewerEngines implements Engines {
 
   /// Held until this program ends: another one would take the files away from under the trial.
   RandomAccessFile? _alone;
+  void close() {
+    _alone?.closeSync();
+    _alone = null;
+  }
 
   /// What the list said last of the newest one.
   ({String version, Uri url, int size, String sha256})? _found;

@@ -53,6 +53,7 @@ void main() {
   });
   tearDown(() async {
     await server.close(force: true);
+    EngineFolder.close();
     folder.deleteSync(recursive: true);
   });
 
@@ -97,9 +98,14 @@ void main() {
     served['/$on/engines.json'] = utf8.encode(jsonEncode({'list': list, 'signature': base64.encode(signature.bytes)}));
   }
 
-  NewerEngines engines([String present = '0.2.2']) => NewerEngines(folders, present, public, [
-    for (final place in const ['files', 'main']) Uri.parse('http://127.0.0.1:${server.port}/$place/engines.json'),
-  ]);
+  NewerEngines engines([String present = '0.2.2']) {
+    final all = NewerEngines(folders, present, public, [
+      for (final place in const ['files', 'main']) Uri.parse('http://127.0.0.1:${server.port}/$place/engines.json'),
+    ]);
+    addTearDown(all.close); // before the folder goes, which Windows keeps else
+    return all;
+  }
+
   Future<String?> offered() async => (await engines().newer())?.version;
 
   /// Another RIFE Kit that holds a lock; returns how to end it.

@@ -90,12 +90,18 @@ class EngineFolder {
 
   /// Deletes the engines but for [used] and the one that came with this program, unless another RIFE Kit is open, which may run one of them.
   static void tidy(Folders folders, String? used) {
+    close();
     if (lock(folders, _inUse, FileLock.exclusive) case final alone?) {
       _tidy(folders, used);
       alone.closeSync();
     }
-    _open?.closeSync();
     _open = lock(folders, _inUse, FileLock.blockingShared);
+  }
+
+  /// They are not in use here any more; the end of the program does the same.
+  static void close() {
+    _open?.closeSync();
+    _open = null;
   }
 
   static const _inUse = 'engines.open';
