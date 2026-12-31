@@ -35,6 +35,9 @@ class Preferences extends ChangeNotifier {
   set chosenLanguage(String? code) => this['language'] = code;
   String get language => chosenLanguage ?? PlatformDispatcher.instance.locale.languageCode;
 
+  /// Done when everything until now is on the disk, or could not be written.
+  Future<void> get written => _writing.then((_) {}, onError: (_) {});
+
   void operator []=(String name, Object? value) {
     _values[name] = value;
     _writing = _writing.then((_) => _store.write(_values));

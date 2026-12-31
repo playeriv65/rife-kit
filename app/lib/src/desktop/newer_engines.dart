@@ -11,6 +11,7 @@ import '../model/action.dart';
 import '../ports/engines.dart';
 import '../ports/rife.dart';
 import 'engine_folder.dart';
+import 'file_store.dart';
 import 'folders.dart';
 import 'process_rife.dart';
 
@@ -22,7 +23,7 @@ class NewerEngines implements Engines {
   /// Ed25519, 32 bytes.
   final List<int> _key;
 
-  /// Of the list, asked in turn. The files that it names lie beside the first one too, in folders named like the releases.
+  /// Of the list, all of which are asked, so that no single one can hold a newer list back. The files that it names lie beside the first one too, in folders named like the releases.
   final List<Uri> _lists;
   final void Function(String line)? _said;
   NewerEngines(this._folders, this._present, this._key, this._lists, {this._said});
@@ -36,22 +37,48 @@ class NewerEngines implements Engines {
   @override
   String get running => _present;
 
+  /// Held until this program ends: another one would take the files away from under the trial.
+  RandomAccessFile? _alone;
+
   /// What the list said last of the newest one.
   ({String version, Uri url, int size, String sha256})? _found;
 
   @override
   Future<NewerEngine?> newer() async {
     EngineException? wrong;
+    Json? latest;
     for (final address in _lists) {
       try {
         final list = await _signed(await _read(address));
-        _found = _newest(list);
-        return _found == null ? null : NewerEngine(_found!.version);
+        if (latest == null || _timeOf(list) > _timeOf(latest)) latest = list;
       } on EngineException catch (e) {
-        wrong = e;
+        wrong ??= e;
       }
     }
-    throw wrong!;
+    if (latest == null) throw wrong!;
+    try {
+      await _remember(latest);
+    } on FileSystemException catch (e) {
+      throw EngineException('no_room', '$e');
+    }
+    _found = _newest(latest);
+    return _found == null ? null : NewerEngine(_found!.version);
+  }
+
+  /// When it was signed, in seconds since 1970.
+  static int _timeOf(Json list) => list['signed']! as int;
+
+  /// Keeps when the last list was signed, and refuses one from before it: nobody can bring back an engine that was withdrawn.
+  Future<void> _remember(Json list) async {
+    final store = FileStore(File(p.join(_folders.settings, 'engines.json'))), key = base64.encode(_key);
+    final seen = switch (await store.read()) {
+      {'key': final String of, 'signed': final int time} when of == key => time,
+      _ => 0,
+    };
+    if (_timeOf(list) < seen) {
+      throw const EngineException('untrusted', 'the list of engines is older than one that was seen before');
+    }
+    if (_timeOf(list) > seen) await store.write({'key': key, 'signed': _timeOf(list)});
   }
 
   Future<String> _read(Uri address) async {
@@ -97,6 +124,8 @@ class NewerEngines implements Engines {
 
   @override
   Future<Rife> fetch(NewerEngine engine, {Future<void>? abort}) async {
+    _alone ??= EngineFolder.lock(_folders, 'engines.update', FileLock.exclusive);
+    if (_alone == null) throw const EngineException('busy', 'another RIFE Kit is at it');
     final of = _found!, place = EngineFolder.placeOf(_folders, of.version);
     if (!EngineFolder.isWhole(place, of.version)) {
       final work = Directory('$place.new');
@@ -153,7 +182,8 @@ class NewerEngines implements Engines {
     final tar = Platform.isWindows ? p.join(Platform.environment['SystemRoot']!, 'System32', 'tar.exe') : 'tar';
     final ProcessResult result;
     try {
-      result = await Process.run(tar, ['-xf', packed.path, '-C', work.path]);
+      // In the folder, whose path may have letters that tar.exe does not take from its arguments
+      result = await Process.run(tar, ['-xf', p.basename(packed.path)], workingDirectory: work.path);
     } on ProcessException catch (e) {
       throw EngineException('damaged', '$tar: ${e.message}');
     }
@@ -164,6 +194,10 @@ class NewerEngines implements Engines {
     // Python and VapourSynth for PotPlayer belong to this program and not to the engine
     final runtime = Directory(p.join(_folders.program, 'tools', 'players', 'potplayer'));
     if (runtime.existsSync()) _copy(runtime, p.join(inside.path, 'players', 'potplayer'));
+    // On the disk before they get their name: after a power failure there would be files of the right size without what belongs in them
+    for (final file in inside.listSync(recursive: true).whereType<File>()) {
+      (file.openSync(mode: FileMode.append)..flushSync()).closeSync();
+    }
     final old = Directory(place);
     if (old.existsSync()) old.deleteSync(recursive: true);
     inside.renameSync(place);

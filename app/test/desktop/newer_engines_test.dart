@@ -29,7 +29,7 @@ void main() {
     ..writeAsStringSync(text);
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('engines');
+    folder = Directory.systemTemp.createTempSync('engines 引擎');
     served.clear();
     asked.clear();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -86,16 +86,37 @@ void main() {
     };
   }
 
-  Future<void> publish(List<Map<String, Object>> engines, {SimpleKeyPair? by}) async {
-    final list = jsonEncode({'schema': 1, 'engines': engines});
+  Future<void> publish(
+    List<Map<String, Object>> engines, {
+    SimpleKeyPair? by,
+    int signed = 1000,
+    String on = 'files',
+  }) async {
+    final list = jsonEncode({'schema': 1, 'signed': signed, 'engines': engines});
     final signature = await Ed25519().sign(utf8.encode(list), keyPair: by ?? key);
-    served['/files/engines.json'] = utf8.encode(
-      jsonEncode({'list': list, 'signature': base64.encode(signature.bytes)}),
-    );
+    served['/$on/engines.json'] = utf8.encode(jsonEncode({'list': list, 'signature': base64.encode(signature.bytes)}));
   }
 
-  NewerEngines engines([String present = '0.2.2']) =>
-      NewerEngines(folders, present, public, [Uri.parse('http://127.0.0.1:${server.port}/files/engines.json')]);
+  NewerEngines engines([String present = '0.2.2']) => NewerEngines(folders, present, public, [
+    for (final place in const ['files', 'main']) Uri.parse('http://127.0.0.1:${server.port}/$place/engines.json'),
+  ]);
+  Future<String?> offered() async => (await engines().newer())?.version;
+
+  /// Another RIFE Kit that holds a lock; returns how to end it.
+  Future<Future<void> Function()> another(String lock, String mode) async {
+    final dart = p.join(Platform.environment['FLUTTER_ROOT']!, 'bin', Platform.isWindows ? 'dart.bat' : 'dart');
+    final process = await Process.start(dart, [
+      p.join('test', 'support', 'holds.dart'),
+      p.join(folders.cache, lock),
+      mode,
+    ]);
+    expect(await process.stdout.transform(utf8.decoder).first, contains('held'));
+    return () async {
+      await process.stdin.close();
+      await process.exitCode;
+    };
+  }
+
   Matcher failsWith(String code) => throwsA(isA<EngineException>().having((e) => e.code, 'code', code));
 
   test('a newer one lies beside the first, whole, and is found at the next start', () async {
@@ -155,6 +176,42 @@ void main() {
     final all = engines(), newer = (await all.newer())!;
     await expectLater(all.fetch(newer), throwsA(isA<EngineException>()));
     expect(EngineFolder.find(folders, '0.2.3'), null);
-    expect(Directory(folders.program).listSync().map((e) => p.basename(e.path)), ['tools']);
+    expect(Directory(folders.program).listSync().map((e) => p.basename(e.path)), unorderedEquals(['tools', 'user']));
+  });
+
+  test('no list from before one that was seen counts, wherever it comes from', () async {
+    final bad = await release('0.2.3');
+    await publish([bad]);
+    expect(await offered(), '0.2.3');
+    await publish([], signed: 2000, on: 'main'); // withdrawn, and one place still has the list of before
+    expect(await offered(), null);
+    served.remove('/main/engines.json');
+    await expectLater(engines().newer(), failsWith('untrusted'));
+    await publish([bad], signed: 3000);
+    expect(await offered(), '0.2.3');
+  });
+
+  test('tools/engines.py of rife.cpp writes such a list', () async {
+    // Made by it with a key that is gone
+    served['/files/engines.json'] = utf8.encode(
+      r'''{"list": "{\n \"schema\": 1,\n \"signed\": 1798676228,\n \"engines\": [\n  {\n   \"version\": \"0.2.3\",\n   \"packages\": {\n    \"windows-x64\": {\n     \"url\": \"https://github.com/playeriv65/rife.cpp/releases/download/v0.2.3/rife.cpp-0.2.3-update-windows-x64.zip\",\n     \"size\": 2,\n     \"sha256\": \"cf945b5236e101dbe0471d5200f28b1ae64f21c1f35bf55fcf40cd0fe42cd8e7\"\n    },\n    \"linux-x64\": {\n     \"url\": \"https://github.com/playeriv65/rife.cpp/releases/download/v0.2.3/rife.cpp-0.2.3-update-linux-x64.tar.gz\",\n     \"size\": 2,\n     \"sha256\": \"6d7ebc44c5bc26207e62f4f628f912e1a0f41ed11764891aa7dd99eab83228e7\"\n    }\n   }\n  }\n ]\n}", "signature": "s8ShCZK9A091Dqo7u1K5pHy4x3yQrTHtv9jh8IOz5KUl4IITmHyDC6hEleDIU0D8xRCxk+A08rPptYGqRtvFAw=="}''',
+    );
+    public = base64.decode('W6837Bf3n2YI5IxsJh+MaWTfmiMOyVkfwYpxECMUl18=');
+    expect(await offered(), '0.2.3');
+  });
+
+  test('what another RIFE Kit uses or tries stays, and two never fetch at once', () async {
+    await publish([await release('0.2.3')]);
+    final end = await another('engines.update', 'exclusive');
+    final all = engines(), newer = (await all.newer())!;
+    await expectLater(all.fetch(newer), failsWith('busy'));
+    await end();
+    await all.fetch(newer);
+    final close = await another('engines.open', 'shared');
+    EngineFolder.tidy(folders, null);
+    expect(EngineFolder.find(folders, '0.2.3'), isNotNull);
+    await close();
+    EngineFolder.tidy(folders, null);
+    expect(EngineFolder.find(folders, '0.2.3'), null);
   });
 }

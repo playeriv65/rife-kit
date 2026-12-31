@@ -73,8 +73,34 @@ class EngineFolder {
     }
   }
 
-  /// Deletes the engines but for [used] and the one that came with this program. One whose files are open somewhere stays until the next time.
+  /// A lock between the programs that are open on the same folders; null: another one has it. The system takes it back when a program ends, however it ends.
+  static RandomAccessFile? lock(Folders folders, String name, FileLock mode) {
+    RandomAccessFile? file;
+    try {
+      final path = File(p.join(folders.cache, name))..parent.createSync(recursive: true);
+      return file = path.openSync(mode: FileMode.append)..lockSync(mode);
+    } on FileSystemException {
+      file?.closeSync();
+      return null;
+    }
+  }
+
+  /// Says to other programs that the engines are in use.
+  static RandomAccessFile? _open;
+
+  /// Deletes the engines but for [used] and the one that came with this program, unless another RIFE Kit is open, which may run one of them.
   static void tidy(Folders folders, String? used) {
+    if (lock(folders, _inUse, FileLock.exclusive) case final alone?) {
+      _tidy(folders, used);
+      alone.closeSync();
+    }
+    _open?.closeSync();
+    _open = lock(folders, _inUse, FileLock.blockingShared);
+  }
+
+  static const _inUse = 'engines.open';
+
+  static void _tidy(Folders folders, String? used) {
     final all = Directory(p.dirname(placeOf(folders, '')));
     if (!all.existsSync()) return;
     for (final folder in all.listSync().whereType<Directory>()) {

@@ -226,7 +226,10 @@ class _PanelAppState extends State<PanelApp> {
 
   /// What needs the GPU ends the trial of an engine.
   void _worked() {
-    if (_playback.asked != null || _queue.unfinished > 0 || _devices.busy) _updates?.interrupt();
+    if (_playback.asked != null || _queue.unfinished > 0 || _devices.busy || _tuning?.progress != null) {
+      _updates?.interrupt();
+    }
+    if (_devices.failure case final failure?) _updates?.failed(failure.code);
   }
 
   @override
@@ -237,7 +240,7 @@ class _PanelAppState extends State<PanelApp> {
       updates.start();
       if (updates.automatic) _players?.renew();
     }
-    Listenable.merge([_playback, _queue, _devices.speedTest]).addListener(_worked);
+    Listenable.merge([_playback, _queue, _devices, _devices.speedTest, _tuning]).addListener(_worked);
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _playback.hide();
@@ -252,7 +255,9 @@ class _PanelAppState extends State<PanelApp> {
         _updates?.interrupt();
         _comparison?.end();
         _tuning?.cancel();
-        await (_queue.cancelAll(), _playback.quit()).wait;
+        // That the trial of an engine was ended by a person is on the disk then; a disk that hangs keeps no window open
+        final written = widget.preferences.written.timeout(const Duration(seconds: 1), onTimeout: () {});
+        await (_queue.cancelAll(), _playback.quit(), written).wait;
         widget.log?.end();
         return AppExitResponse.exit;
       },

@@ -33,6 +33,12 @@ class EngineUpdates extends ChangeNotifier {
   });
 
   static const _automatic = 'updateEngine', _last = 'engine', _used = 'engineInUse';
+
+  /// The trial that has begun: `version`, and `times` that this program ended in the middle of it.
+  static const _begun = 'engineTrial';
+
+  /// Once can be a power failure.
+  static const _mostTimes = 2;
   static const _between = Duration(days: 1);
 
   /// An engine that has not said how fast it is after this time never will; the driver compiles its kernels first.
@@ -103,7 +109,19 @@ class EngineUpdates extends ChangeNotifier {
       };
       if (newer != null && !decided) {
         final candidate = await _engines.fetch(newer, abort: abort.future);
-        final trial = await _try(newer.version, candidate, abort);
+        final times = switch (_preferences[_begun]) {
+          {'version': final String version, 'times': final int times} when version == newer.version => times,
+          _ => 0,
+        };
+        final EngineTrial? trial;
+        if (times >= _mostTimes) {
+          trial = EngineTrial(newer.version, version, reason: 'failed'); // it takes the whole computer down
+        } else {
+          if (!abort.isCompleted) _preferences[_begun] = {'version': newer.version, 'times': times + 1};
+          await _preferences.written;
+          trial = await _try(newer.version, candidate, abort);
+        }
+        _preferences[_begun] = null;
         if (trial == null || _disposed) {
           _log?.add('kit', 'engine ${newer.version}: not decided, the next start tries it again');
           return;
@@ -177,7 +195,20 @@ class EngineUpdates extends ChangeNotifier {
 
   /// A film or a job needs the GPU.
   void interrupt() {
-    if (_abort case final abort? when !abort.isCompleted) abort.complete();
+    if (_abort case final abort? when !abort.isCompleted) {
+      abort.complete();
+      if (_preferences[_begun] != null) _preferences[_begun] = null;
+    }
+  }
+
+  /// The engine of this start has failed with [code]. If it does not run at all, and came as an update, the next start has the one of this program again.
+  void failed(String code) {
+    if (chosen(_preferences) != version || !const {'program_missing', 'internal'}.contains(code)) return;
+    final trial = EngineTrial(version, last?.before ?? '', reason: 'failed');
+    _log?.add('kit', 'engine: $trial');
+    _preferences[_used] = _taken = null;
+    _preferences[_last] = {...?_preferences[_last] as Json?, 'trial': trial.json};
+    notifyListeners();
   }
 
   @override

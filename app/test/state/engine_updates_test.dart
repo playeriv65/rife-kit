@@ -182,4 +182,44 @@ void main() {
     players.dispose();
     test.dispose();
   });
+
+  test('one that does not run any more gives way to the one of the program at the next start', () async {
+    await start();
+    await compare();
+    store
+      ..['engineInUse'] = '0.2.3'
+      ..['engine'] = preferences['engine'];
+    engines = MemoryEngines('0.2.3');
+    await start();
+    updates.failed('no_device'); // no fault of its own
+    expect(EngineUpdates.chosen(preferences), '0.2.3');
+    updates.failed('program_missing');
+    expect(EngineUpdates.chosen(preferences), null);
+    expect((updates.last!.version, updates.last!.before, updates.last!.reason), ('0.2.3', '0.2.2', 'failed'));
+    // Nor is it tried again
+    store
+      ..remove('engineInUse')
+      ..['engine'] = ({...preferences['engine']! as Map<String, Object?>}..remove('at'));
+    engines = MemoryEngines('0.2.2', offered: candidate);
+    await start();
+    expect((engines.asked, engines.fetched), (1, 0));
+    updates.failed('program_missing'); // of the program's own engine
+    expect(updates.last!.version, '0.2.3');
+  });
+
+  test('one that takes the computer down twice is not tried a third time', () async {
+    for (var times = 1; times <= 2; times++) {
+      await start();
+      expect(candidate.speedTests.length, times);
+      store['engineTrial'] = preferences['engineTrial'];
+      expect(store['engineTrial'], {'version': '0.2.3', 'times': times});
+    }
+    await start();
+    expect((candidate.speedTests.length, updates.last!.reason), (2, 'failed'));
+    // The end of the program is none of these
+    store.clear();
+    await start();
+    updates.interrupt();
+    expect(preferences['engineTrial'], null);
+  });
 }

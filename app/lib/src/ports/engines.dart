@@ -6,7 +6,8 @@ class NewerEngine {
   const NewerEngine(this.version);
 }
 
-/// Why there is no newer engine now. [code]: `no_connection`, `untrusted`, `damaged`, `no_room` or `cancelled`.
+/// Why there is no newer engine now. [code]: `no_connection`, `untrusted`, `damaged`, `no_room`, `busy` (with another
+/// RIFE Kit) or `cancelled`.
 class EngineException implements Exception {
   final String code, message;
   const EngineException(this.code, this.message);

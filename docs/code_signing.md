@@ -26,7 +26,7 @@ RIFE Kit works on your computer: videos, pictures and sound never leave it. It s
   and the browser (with the model of a phone, where the browser tells it), the versions of RIFE Kit, engine and network, the times of the levels, also those with the engine or driver before, the speed of memory and arithmetic, the features of the GPU, and whether the computer was busy.
   No log, no names of files, no addresses, no number for you or the device. The tests themselves run without a question and stay on the computer.
 - **Error reports**, after a yes to "Send error reports": when something fails or the program did not end properly, at most three a day and the same error once a day. A report contains the code of the error, the log (what the program, the engine, mpv and the tools did, with errors and times; at most 0.5 MB), the GPU with its driver and
-  features, in a browser what that says of itself, its GPU and the memory in use, the last speed test, the settings of the player, and the versions of RIFE Kit and of the system. Names of files, paths, links, titles and the name of the user are taken out before; pictures and sound are never in it, nor the sites of web pages.
+  features, in a browser what that says of itself, its GPU and the memory in use, the last speed test, the settings of the player, the language, and the versions of RIFE Kit and of the system. Names of files, paths, links, titles and the name of the user are taken out before; pictures and sound are never in it, nor the sites of web pages.
 - **A report that you send yourself** with "Send report" and then "Send" shows all of it before and also has what you write into it. One from the browser extension has, for the last pages with new frames, the name of the site, the size and rate of the film and how the new frames came; not the address of the page, not its title. Until
   you send one this stays in the browser, which forgets it when it is closed.
 - "See what is sent", beside the questions and in the settings, shows results and reports as they would be now.
@@ -35,7 +35,7 @@ RIFE Kit works on your computer: videos, pictures and sound never leave it. It s
 
 RIFE Kit also fetches files, and sends nothing about you with that; the server sees your network address, as with every download:
 
-- On Windows and Linux it looks once a day for a newer engine in a signed list, on the site of rife.cpp or on GitHub, downloads it and compares it with the present one while the computer is idle. "Update the engine automatically" in the settings turns that off.
+- On Windows and Linux it looks once a day for a newer engine in a signed list, on the site of rife.cpp and on GitHub, downloads it and compares it with the present one while the computer is idle. "Update the engine automatically" in the settings turns that off.
 - Models, when you ask for them.
 - A link that you open is fetched by mpv from the address in it. For a page of a video site mpv starts [yt-dlp](https://github.com/yt-dlp/yt-dlp), if you have installed it, and that contacts the site; the site then
   sees your address, as with a browser, and its own privacy policy applies.

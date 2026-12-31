@@ -136,7 +136,9 @@ void main() {
     await open(tester);
     files.next = ['/v/a.mp4', '/v/b.mp4'];
     await tap(tester, 'Choose files');
-    expect(await tester.binding.handleRequestAppExit(), AppExitResponse.exit);
+    final answer = tester.binding.handleRequestAppExit();
+    await tester.pump(const Duration(seconds: 1)); // the settings are written
+    expect(await answer, AppExitResponse.exit);
     expect(rife.runs.single.aborted, isTrue);
   });
 

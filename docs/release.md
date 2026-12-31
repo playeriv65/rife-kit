@@ -27,13 +27,13 @@ After a change of the engine's kernels: the workflow `webkit`, because Safari re
 
 # Updates of the engine
 
-RIFE Kit for Windows and Linux looks once a day in the signed list of rife.cpp for an engine with the same first two numbers (`app/lib/src/desktop/newer_engines.dart`), and tries it beside its own while the computer is idle (`app/lib/src/state/engine_updates.dart`). How an engine gets into the list, and how **you** make the key:
+RIFE Kit for Windows and Linux looks once a day in the signed list of rife.cpp, on the site and on GitHub, for an engine with the same first two numbers (`app/lib/src/desktop/newer_engines.dart`), and tries it beside its own while the computer is idle (`app/lib/src/state/engine_updates.dart`). How an engine gets into the list, and how **you** make the key:
 [release.md of rife.cpp](https://github.com/playeriv65/rife.cpp/blob/main/docs/release.md#updates-of-rife-kit).
 
 The public key, 32 bytes in base64, is the variable `RIFE_ENGINE_KEY` of this repository; the builds take it as they take `RIFE_REPORTS_ADDRESS`. **There is none yet: a program without it looks for nothing and has no switch.** Before a release without the key, take the paragraph on engine updates out of
 [code_signing.md](code_signing.md#privacy) and `app/windows/installer/privacy.*.txt`. Another key later: programs that are out know only theirs and stop updating, so they need a new RIFE Kit.
 
-To try it: a key of your own, `--dart-define=ENGINE_KEY=<public key> --dart-define=ENGINE_LISTS=http://127.0.0.1:<port>/files/engines.json`, a file `tools/version` with a smaller number, and a list made by `tools/engines.py` there.
+To try it: a key of your own, `--dart-define=ENGINE_KEY=<public key> --dart-define=ENGINE_LISTS=http://127.0.0.1:<port>/files/engines.json`, a file `tools/version` with a smaller number, and a list made by `tools/engines.py` there with the private key in `ENGINES_KEY`.
 
 # Signing
 

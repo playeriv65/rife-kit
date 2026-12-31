@@ -4,8 +4,8 @@ RIFE Kit works on this computer. Videos, pictures and sound never leave it.
 
 What is sent, and only after you say yes
 
-- Speed test results: names of the GPU, its driver and the system, versions of RIFE Kit, engine and network, the times of the levels, the speed of memory and arithmetic, the features of the GPU, whether the computer was busy.
-- Error reports, when something fails, at most three a day: the kind of error, the log of the program, the GPU with its driver and features, the last speed test, the settings of the player, the versions of RIFE Kit and of the system.
+- Speed test results: names of the GPU, its driver and the system, versions of RIFE Kit, engine and network, the times of the levels, also those before an update of engine or driver, the speed of memory and arithmetic, the features of the GPU, whether the computer was busy.
+- Error reports, when something fails, at most three a day: the kind of error, the log of the program, the GPU with its driver and features, the last speed test, the settings of the player, the language, the versions of RIFE Kit and of the system.
 
 Names of files, paths, web addresses, titles and the name of the user are taken out before. There is no number for you or this computer.
 
