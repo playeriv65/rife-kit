@@ -10,7 +10,7 @@ body:
   - type: input
     id: device
     attributes:
-      label: GPU, system, driver / 显卡、系统、驱动
+      label: GPU, system, driver / GPU、系统、驱动
     validations:
       required: true
   - type: textarea

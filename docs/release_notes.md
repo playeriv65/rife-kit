@@ -26,11 +26,11 @@ RIFE Kit brings a short demo, an excerpt of Tears of Steel, (CC) Blender Foundat
 
 | | Windows | Linux |
 |---|---|---|
-| **处理视频**：RIFE Kit，一个窗口里的工具箱：补帧、慢动作、对比、播放器、显卡测速 | [安装包](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-setup.exe)，[免安装的文件夹](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-portable.zip) | [文件夹](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-linux-x64.tar.gz)，需要系统里有 mpv 0.40 和 ffmpeg |
+| **处理视频**：RIFE Kit，一个窗口里的工具箱：补帧、慢动作、对比、播放器、GPU 测速 | [安装包](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-setup.exe)，[免安装的文件夹](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-windows-x64-portable.zip) | [文件夹](https://github.com/playeriv65/rife-kit/releases/download/v0.1.0/RIFE-Kit-0.1.0-linux-x64.tar.gz)，需要系统里有 mpv 0.40 和 ffmpeg |
 
 ## 变化
 
-RIFE Kit 的第一个版本：用 [RIFE](https://github.com/hzwer/Practical-RIFE) 边播放边补帧，也能处理成新文件，显卡驱动更新到较新的版本即可。
+RIFE Kit 的第一个版本：用 [RIFE](https://github.com/hzwer/Practical-RIFE) 边播放边补帧，也能处理成新文件，GPU 驱动更新到较新的版本即可。
 
 ## 说明
 
@@ -44,6 +44,6 @@ RIFE Kit 带一小段演示，选自 Tears of Steel，(CC) Blender Foundation | 
 
 **已知限制**
 - Windows 的文件还没有签名，第一次打开时 SmartScreen 可能会提醒。
-- 换了显卡或更新了驱动之后要重新编译着色器。这几秒里（手机最多半分钟）影片按原来的帧播放，编译好就开始补帧。
+- 换了 GPU 或更新了驱动之后要重新编译着色器。这几秒里（手机最多半分钟）影片按原来的帧播放，编译好就开始补帧。
 
 [Code signing policy](https://github.com/playeriv65/rife-kit/blob/main/docs/code_signing.md)

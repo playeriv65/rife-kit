@@ -207,6 +207,7 @@ String errorText(L10n l10n, RifeException error, {bool processor = false}) => sw
   'plugin_not_loaded' => l10n.errorPluginNotLoaded,
   'no_new_frames' || 'player_failed' => l10n.errorNoNewFrames,
   'sound_unknown' => l10n.errorSoundUnknown,
+  'internal' => l10n.errorInternal(error.message),
   _ => error.message,
 };
 

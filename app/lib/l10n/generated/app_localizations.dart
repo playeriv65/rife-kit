@@ -2240,6 +2240,12 @@ abstract class L10n {
   /// **'The driver or RIFE Kit has changed, so the earlier result is not used any more.'**
   String get tuningOld;
 
+  /// No description provided for @errorInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'The engine stopped with an error. Restart RIFE Kit and try again ({message})'**
+  String errorInternal(String message);
+
   /// No description provided for @errorDeviceBusy.
   ///
   /// In en, this message translates to:

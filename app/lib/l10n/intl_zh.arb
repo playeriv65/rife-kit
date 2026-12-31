@@ -358,6 +358,7 @@
   "tuningGain": "{size} {level}：每个新画面 {before} → {after} ms",
   "tuningNothing": "已完成，默认方式已是最快。",
   "tuningOld": "驱动或 RIFE Kit 已更新，之前的调优结果不再使用。",
+  "errorInternal": "引擎出错，请重新启动 RIFE Kit 后再试（{message}）",
   "errorDeviceBusy": "其他程序正在使用 GPU，未做任何改动。请关闭这些程序后重试。",
   "helpImprove": "帮助改进 RIFE Kit",
   "sendSpeeds": "发送测速结果",

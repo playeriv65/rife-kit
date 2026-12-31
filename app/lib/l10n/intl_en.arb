@@ -411,6 +411,8 @@
   "@tuningGain": {"placeholders": {"size": {"type": "String"}, "level": {"type": "String"}, "before": {"type": "String"}, "after": {"type": "String"}}},
   "tuningNothing": "Done: the default is the fastest here already.",
   "tuningOld": "The driver or RIFE Kit has changed, so the earlier result is not used any more.",
+  "errorInternal": "The engine stopped with an error. Restart RIFE Kit and try again ({message})",
+  "@errorInternal": {"placeholders": {"message": {"type": "String"}}},
   "errorDeviceBusy": "Other programs are using the GPU. Nothing has changed; close them and try again.",
   "helpImprove": "Help improve RIFE Kit",
   "sendSpeeds": "Send speed test results",

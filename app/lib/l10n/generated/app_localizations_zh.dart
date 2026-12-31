@@ -1190,6 +1190,11 @@ class L10nZh extends L10n {
   String get tuningOld => '驱动或 RIFE Kit 已更新，之前的调优结果不再使用。';
 
   @override
+  String errorInternal(String message) {
+    return '引擎出错，请重新启动 RIFE Kit 后再试（$message）';
+  }
+
+  @override
   String get errorDeviceBusy => '其他程序正在使用 GPU，未做任何改动。请关闭这些程序后重试。';
 
   @override

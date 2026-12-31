@@ -1208,6 +1208,11 @@ class L10nEn extends L10n {
   String get tuningOld => 'The driver or RIFE Kit has changed, so the earlier result is not used any more.';
 
   @override
+  String errorInternal(String message) {
+    return 'The engine stopped with an error. Restart RIFE Kit and try again ($message)';
+  }
+
+  @override
   String get errorDeviceBusy => 'Other programs are using the GPU. Nothing has changed; close them and try again.';
 
   @override
