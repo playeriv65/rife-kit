@@ -1,7 +1,10 @@
 // What RIFE Kit keeps, for the pages with videos, the popup and the service worker
 const NAME = 'rife-kit'; // as JSON (app/lib/start_web.dart)
 
-const read = (text) => JSON.parse(text ?? '{}');
+// Levels were written 720/4 before, by the index of the last block. What was kept so is read as 720-5: the engine refuses the old form
+const renamed = (json) =>
+  json.replace(/"(max-)?(\d{3,4}|all)\/([34])"/g, (_, max = '', lines, last) => `"${max}${lines === 'all' ? 'full' : lines}-${+last + 1}"`);
+const read = (text) => JSON.parse(renamed(text ?? '{}'));
 export const kept = async () => read((await chrome.storage.local.get(NAME))[NAME]);
 export const change = async (values) => chrome.storage.local.set({ [NAME]: JSON.stringify({ ...(await kept()), ...values }) });
 export const onChange = (told) => chrome.storage.local.onChanged.addListener(({ [NAME]: all }) => all && void told(read(all.newValue), read(all.oldValue)));
@@ -15,7 +18,7 @@ export const address = (url) => {
 // What new frames took on this device (Times in src/player.ts), by GPU, browser, size of the video and version of the extension; the newest ones
 const TIMES = 'rife-times';
 const MOST = 30;
-const timed = async () => (await chrome.storage.local.get(TIMES))[TIMES] ?? {};
+const timed = async () => read(JSON.stringify((await chrome.storage.local.get(TIMES))[TIMES]));
 const key = (of) => `${chrome.runtime.getManifest().version} ${of}`;
 export const times = {
   get: async (of) => (await timed())[key(of)],
