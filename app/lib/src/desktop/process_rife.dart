@@ -13,9 +13,12 @@ class ProcessRife implements Rife {
   final String program;
   final Map<String, String> environment;
 
+  /// Where it runs; null: where this program does.
+  final String? folder;
+
   /// Hears what the engine, the driver and ffmpeg print beside the result.
   final void Function(String line)? _said;
-  const ProcessRife(this.program, {this.environment = const {}, this._said});
+  const ProcessRife(this.program, {this.environment = const {}, this.folder, this._said});
 
   /// The program that `RIFE_PROGRAM` names, or that of the [engine].
   ProcessRife.of(EngineFolder engine, {void Function(String line)? said})
@@ -24,12 +27,12 @@ class ProcessRife implements Rife {
   Future<Process> _start(String action, Map<String, Object> arguments, [List<String> options = const []]) async {
     try {
       // Standard input stays open until the action is cancelled or this program ends, however it ends.
-      return await Process.start(program, [
-        action,
-        for (final MapEntry(:key, :value) in arguments.entries) '$key=$value',
-        '--watch-stdin',
-        ...options,
-      ], environment: environment);
+      return await Process.start(
+        program,
+        [action, for (final MapEntry(:key, :value) in arguments.entries) '$key=$value', '--watch-stdin', ...options],
+        environment: environment,
+        workingDirectory: folder,
+      );
     } on ProcessException catch (e) {
       throw RifeException('program_missing', '$program: ${e.message}');
     }

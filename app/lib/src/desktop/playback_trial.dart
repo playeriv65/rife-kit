@@ -129,7 +129,9 @@ class PlaybackTrial {
     File(p.join(player.path, 'PotPlayerMini64.exe')).createSync();
     final rife = ProcessRife(
       _engine.program,
-      environment: {..._engine.environment, 'RIFE_PLAYER_SETTINGS': p.join(work.path, 'settings.json')},
+      // By its name alone: on Windows `rife` cannot read every letter of a path from its environment
+      environment: {..._engine.environment, 'RIFE_PLAYER_SETTINGS': 'settings.json'},
+      folder: work.path,
       said: _said,
     );
     try {
