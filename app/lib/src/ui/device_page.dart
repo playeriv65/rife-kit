@@ -294,7 +294,11 @@ class _Facts extends StatelessWidget {
         _Row(
           featureLabel(l10n, feature),
           detail: feature.technical,
-          value: [if (feature.value.isNotEmpty) feature.value, useLabel(l10n, feature)].join('  ·  '),
+          // `rife` says a range in English: `32 to 64`
+          value: [
+            if (feature.value.isNotEmpty) feature.value.replaceAll(' to ', '–'),
+            useLabel(l10n, feature),
+          ].join('  ·  '),
           color: switch (feature) {
             (present: false, use: Use.needed, id: _, name: _, technical: _, value: _) => colors.error,
             (present: true, use: Use.needed || Use.used, id: _, name: _, technical: _, value: _) => colors.primary,
