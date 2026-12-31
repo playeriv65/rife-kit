@@ -91,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(chosen('Quality'), findsOneWidget);
     expect(chosen('Balanced'), findsNothing);
-    others.add({...store.values, 'level': 'all/4', 'language': 'zh'});
+    others.add({...store.values, 'level': 'full-5', 'language': 'zh'});
     await tester.pumpAndSettle();
     expect(chosen('画质'), findsNothing);
     expect(find.text('网页视频'), findsOneWidget);
@@ -125,7 +125,7 @@ void main() {
     await tap(tester, 'By hand');
     await tester.tap(find.text('All lines, 5 blocks'));
     await tester.pumpAndSettle();
-    expect(store.values['level'], 'all/4');
+    expect(store.values['level'], 'full-5');
     expect(chosen('By hand: All lines, 5 blocks'), findsOneWidget);
     expect(chosen('Balanced'), findsNothing);
     expect(above(), height);

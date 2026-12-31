@@ -209,7 +209,7 @@ class Playback extends ChangeNotifier {
 
   /// Such a level stays, however slow it is; null: one of the presets.
   String? get byHand => switch (_preferences['level']) {
-    final String level when level.contains('/') => level,
+    final String level when level.contains('-') => level,
     _ => null,
   };
   set byHand(String? level) => _choose(level!);

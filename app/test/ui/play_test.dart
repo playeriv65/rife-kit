@@ -329,7 +329,7 @@ void main() {
       expect((run.action, run.replace), ('video.compare', true));
       expect(run.arguments, containsPair('input', _demo));
       expect(run.arguments, containsPair('right', 'film'));
-      expect(run.arguments, containsPair('level', '720/3')); // that of the preset, on this GPU
+      expect(run.arguments, containsPair('level', '720-4')); // that of the preset, on this GPU
       expect(find.textContaining('720 lines, 4 blocks'), findsOneWidget);
       await compute(tester, 0.1, 0.5); // too early to know
       expect(player.opened, isEmpty);
@@ -471,7 +471,7 @@ void main() {
       player.position.value = moment;
       await tap(tester, halves);
       var run = await choose(tester, find.text('MEMC'));
-      expect((run.arguments['right'], run.arguments['level']), ('memc', '720/3'));
+      expect((run.arguments['right'], run.arguments['level']), ('memc', '720-4'));
       await compute(tester, 0.2, 1);
       expect(player.opened.last.start, Duration.zero); // nothing else is there yet
       await play(tester);
@@ -482,7 +482,7 @@ void main() {
       final given = run;
       run = await choose(tester, find.text('Smooth'));
       expect(given.aborted, isTrue);
-      expect((run.arguments['right'], run.arguments['level']), ('memc', '360/3'));
+      expect((run.arguments['right'], run.arguments['level']), ('memc', '360-4'));
       await finish(tester);
       await play(tester);
 
@@ -605,7 +605,7 @@ void main() {
     expect(player.opened.last, (address: _film, start: const Duration(seconds: 90)));
     await report(tester, _playing());
     expect(player.smoothed, hasLength(2));
-    expect(player.limits.last, 'max-480/3');
+    expect(player.limits.last, 'max-480-4');
   });
 
   Future<void> wait(WidgetTester tester) async {
@@ -622,7 +622,7 @@ void main() {
     files.next = [_film];
     await tap(tester, find.text('Open file'));
     await report(tester, _playing(height: 1440));
-    expect(player.limits.last, 'max-720/3'); // balanced: 6.6 ms of the 9.4 that it may take
+    expect(player.limits.last, 'max-720-4'); // balanced: 6.6 ms of the 9.4 that it may take
 
     // The next start of the program knows it
     final speed = (store.values['speed']! as Json).entries.single;
@@ -674,29 +674,29 @@ void main() {
   testWidgets('the details show the times and choose a level by hand', (tester) async {
     await open(tester, video: _film);
     for (var second = 1; second < 4; second++) {
-      await report(tester, _playing(second: second, smoothing: _made('720/3', leftOut: 24)));
+      await report(tester, _playing(second: second, smoothing: _made('720-4', leftOut: 24)));
     }
     expect(find.text('24 → 48'), findsOneWidget);
     await tap(tester, find.byIcon(Icons.insights));
     expect(find.text('4.2 of 20.8 ms'), findsOneWidget);
-    await report(tester, _playing(second: 4, smoothing: _made('720/3', leftOut: 24), shown: 60));
+    await report(tester, _playing(second: 4, smoothing: _made('720-4', leftOut: 24), shown: 60));
     expect(find.text('12 per second'), findsOneWidget); // 24 were left out in two seconds
     await openSmooth(tester);
     expect(find.text('24 → 48 fps  ·  Too slow'), findsOneWidget);
     expect(window.shownAt, tester.getRect(find.byType(VideoView)));
     await tap(tester, find.text('By hand'));
     await tap(tester, find.text('All lines, 5 blocks'));
-    expect(player.limits.last, 'all/4'); // at once, not step by step, and nothing takes it back
+    expect(player.limits.last, 'full-5'); // at once, not step by step, and nothing takes it back
     expect(find.textContaining('This level takes longer'), findsOneWidget);
     for (var second = 5; second < 30; second++) {
-      await report(tester, _playing(second: second, smoothing: _made('all/4', leftOut: 24), shown: 30));
+      await report(tester, _playing(second: second, smoothing: _made('full-5', leftOut: 24), shown: 30));
     }
-    expect(player.limits.last, 'all/4');
+    expect(player.limits.last, 'full-5');
     expect(player.smoothed.single!.fps, isNull);
     expect(find.textContaining('to keep up'), findsNothing);
-    expect(store.values['level'], 'all/4');
+    expect(store.values['level'], 'full-5');
     await tap(tester, find.text('Smooth'));
-    expect(player.limits.last, 'max-360/3');
+    expect(player.limits.last, 'max-360-4');
     expect(player.smoothed, hasLength(1)); // the filter goes on
     expect(store.values['level'], 'smooth');
     await tap(tester, smoothSwitch);
@@ -708,8 +708,8 @@ void main() {
     store.values = _known();
     await open(tester, video: _film);
     await openSmooth(tester);
-    await report(tester, _playing(smoothing: _made('720/3')));
-    expect(player.limits.last, 'max-720/3'); // balanced, where nobody has chosen
+    await report(tester, _playing(smoothing: _made('720-4')));
+    expect(player.limits.last, 'max-720-4'); // balanced, where nobody has chosen
     expect(find.text('720 lines, 4 blocks  ·  3.6 ms'), findsOneWidget);
     expect(find.text('720 lines, 5 blocks  ·  6.6 ms'), findsOneWidget);
     expect(find.textContaining('Same as'), findsNothing);
@@ -719,9 +719,9 @@ void main() {
     }
     expect(find.text('2.2 ms'), findsOneWidget);
 
-    await report(tester, _playing(height: 2160, second: 2, smoothing: _made('480/3')));
+    await report(tester, _playing(height: 2160, second: 2, smoothing: _made('480-4')));
     expect(find.textContaining('Same as Balanced', findRichText: true), findsOneWidget); // quality has no better one
-    expect(find.text('Too slow'), findsNWidgets(2)); // 24.5 ms of 20.8 for 1080/4, so all lines are too
+    expect(find.text('Too slow'), findsNWidgets(2)); // 24.5 ms of 20.8 for 1080-5, so all lines are too
   });
 
   testWidgets('the panel says what happens, and never waits for ever', (tester) async {
@@ -731,9 +731,9 @@ void main() {
     await report(tester, _playing());
     final preparing = find.text('Preparing new frames'); // in the panel and on its button
     expect(preparing, findsNWidgets(2));
-    await report(tester, _playing(smoothing: _made('720/4'), shown: 59.6));
+    await report(tester, _playing(smoothing: _made('720-5'), shown: 59.6));
     expect(find.text('24 → 60 fps  ·  720 lines, 5 blocks'), findsOneWidget);
-    await report(tester, _playing(smoothing: _made('720/4'), shown: 43.2));
+    await report(tester, _playing(smoothing: _made('720-5'), shown: 43.2));
     expect(find.text('24 → 43 fps  ·  Too slow'), findsOneWidget);
     await tap(tester, smoothSwitch);
     await report(tester, _playing());
@@ -766,12 +766,12 @@ void main() {
       }
     }
 
-    await play(6, shown: 40, level: '720/4');
-    expect(player.limits, ['max-720/4', 'max-720/3']);
-    await play(20, shown: 60, level: '720/3');
-    expect(player.limits.last, 'max-720/3');
+    await play(6, shown: 40, level: '720-5');
+    expect(player.limits, ['max-720-5', 'max-720-4']);
+    await play(20, shown: 60, level: '720-4');
+    expect(player.limits.last, 'max-720-4');
     expect(player.smoothed.last!.fps, isNull);
-    await play(5, shown: 40, level: '360/3');
+    await play(5, shown: 40, level: '360-4');
     expect(player.smoothed.last!.fps, 48);
   });
 
@@ -782,7 +782,7 @@ void main() {
       int seconds, {
       double ms = 4.2,
       int leftOut = 0,
-      String level = '720/4',
+      String level = '720-5',
     }) async {
       for (var i = 0; i < seconds; i++) {
         final made = _made(level, ms: ms, leftOut: leftOut);
@@ -791,7 +791,7 @@ void main() {
     }
 
     testWidgets('a level that is too much is named once, and goes away by itself', (tester) async {
-      store.values = {..._known(), 'level': '720/4'};
+      store.values = {..._known(), 'level': '720-5'};
       await open(tester, video: _film);
       final notice = find.textContaining('more than the GPU has time for');
       await play(tester, 8, ms: 25, leftOut: 30);
@@ -807,7 +807,7 @@ void main() {
     });
 
     testWidgets('two videos are named only if the GPU has no time for both', (tester) async {
-      store.values = {..._known(), 'level': '720/4'};
+      store.values = {..._known(), 'level': '720-5'};
       player.others = 0.6;
       await open(tester, video: _film);
       await play(tester, 8, ms: 11, leftOut: 30);
@@ -818,7 +818,7 @@ void main() {
     });
 
     testWidgets('a GPU that has time is not blamed', (tester) async {
-      store.values = {..._known(), 'level': '720/4'};
+      store.values = {..._known(), 'level': '720-5'};
       await open(tester, video: _film);
       await play(tester, 8, leftOut: 30);
       expect(find.text('Some pictures did not arrive in time.'), findsOneWidget);
@@ -830,7 +830,7 @@ void main() {
       await open(tester, video: _film);
       await play(tester, 12, ms: 25, leftOut: 30);
       expect(find.textContaining('has time for'), findsNothing);
-      await play(tester, 8, ms: 25, leftOut: 30, level: '360/3');
+      await play(tester, 8, ms: 25, leftOut: 30, level: '360-4');
       expect(find.textContaining('more than the GPU has time for'), findsOneWidget);
       expect(find.text('Switch to Smooth'), findsNothing); // it is as fast as that already
     });
@@ -848,18 +848,18 @@ void main() {
     }
 
     await play(1);
-    expect(player.limits.last, 'max-480/3');
+    expect(player.limits.last, 'max-480-4');
     await openSmooth(tester);
     await play(1);
     expect(find.textContaining('to keep up'), findsNothing); // it is on its way up
     await play(12);
-    expect(player.limits.last, 'max-720/3');
+    expect(player.limits.last, 'max-720-4');
     await play(12);
-    expect(player.limits.last, 'max-720/4');
+    expect(player.limits.last, 'max-720-5');
     await play(5, shown: 40); // that was too much
-    expect(player.limits.last, 'max-720/3');
+    expect(player.limits.last, 'max-720-4');
     await play(60);
-    expect(player.limits.last, 'max-720/3');
+    expect(player.limits.last, 'max-720-4');
   });
 
   group('the models', () {
@@ -970,11 +970,11 @@ void main() {
     await open(tester, video: _film);
     await report(tester, _playing());
     window.dragged.add(Drag.size);
-    expect(player.limits, ['max-720/3', null]);
+    expect(player.limits, ['max-720-4', null]);
     window.dragged.add(Drag.none);
-    expect((player.limits.last, player.gap), ('max-720/3', 0));
+    expect((player.limits.last, player.gap), ('max-720-4', 0));
     window.dragged.add(Drag.move);
-    expect((player.limits.last, player.gap), ('max-720/3', 0.4));
+    expect((player.limits.last, player.gap), ('max-720-4', 0.4));
   });
 
   testWidgets('a screen that shows 120 evenly may have it', (tester) async {
@@ -984,9 +984,9 @@ void main() {
     await report(tester, _playing(screen: const Screen(rate: 144)));
     expect(find.text('120'), findsNothing);
     await report(tester, _playing(screen: const Screen(rate: 119.98)));
-    expect((player.limits.last, player.smoothed.last!.fps), ('max-720/3', null));
+    expect((player.limits.last, player.smoothed.last!.fps), ('max-720-4', null));
     await tap(tester, find.text('120'));
-    expect((player.limits.last, player.smoothed.last!.fps), ('max-480/3', 120)); // a new frame has half the time
+    expect((player.limits.last, player.smoothed.last!.fps), ('max-480-4', 120)); // a new frame has half the time
     await report(tester, _playing());
     expect(player.smoothed.last!.fps, isNull);
   });
@@ -1004,7 +1004,7 @@ void main() {
 
   testWidgets('the performance panel says why pictures are late, where a player tells it', (tester) async {
     await open(tester, video: _film);
-    const smoothing = Smoothing(level: '360/3', meanMs: 5, p95Ms: 6);
+    const smoothing = Smoothing(level: '360-4', meanMs: 5, p95Ms: 6);
     await report(
       tester,
       _playing(
@@ -1033,7 +1033,7 @@ void main() {
           tester,
           _playing(
             fullScreen: size.width == 480,
-            smoothing: const Smoothing(level: '720/3', meanMs: 14.2, p95Ms: 15),
+            smoothing: const Smoothing(level: '720-4', meanMs: 14.2, p95Ms: 15),
             media: everything,
           ),
         );

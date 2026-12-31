@@ -233,7 +233,7 @@ void main() {
       store.values['engine'] = {
         'at': DateTime.now().toIso8601String(),
         'trial': {
-          ...{'version': '0.2.3', 'before': '0.1.0', 'before_ms': 9.12, 'after_ms': 7.98, 'level': '720/4'},
+          ...{'version': '0.2.3', 'before': '0.1.0', 'before_ms': 9.12, 'after_ms': 7.98, 'level': '720-5'},
         },
       };
       await start(tester, size: size, language: 'zh', phone: name != 'wide');

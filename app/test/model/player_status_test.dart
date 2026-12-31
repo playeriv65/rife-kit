@@ -16,7 +16,7 @@ void main() {
         sourceFps: number('source'),
         fps: fps,
         shown: fps * (1 - number('late')),
-        smoothing: const Smoothing(level: '360/3', meanMs: 1, p95Ms: 1),
+        smoothing: const Smoothing(level: '360-4', meanMs: 1, p95Ms: 1),
       );
       expect((status.fps, status.seen), (number('fps'), number('seen')));
       expect(status.newFps, closeTo(number('new_fps'), 1e-3));

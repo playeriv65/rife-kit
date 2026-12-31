@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -15,7 +16,7 @@ class Preferences extends ChangeNotifier {
     changes?.listen((values) {
       _values
         ..clear()
-        ..addAll(values);
+        ..addAll(_renamed(values));
       _outside.add(null);
       notifyListeners();
     });
@@ -23,7 +24,16 @@ class Preferences extends ChangeNotifier {
 
   /// [changes]: what others write into the same [store].
   static Future<Preferences> load(Store store, {Stream<Json>? changes}) async =>
-      Preferences._(store, await store.read(), changes);
+      Preferences._(store, _renamed(await store.read()), changes);
+
+  /// Levels were written `720/4` before, by the index of the last block. What was kept so, as a value or as a name, is read as `720-5`: the program refuses the
+  /// old form.
+  static Json _renamed(Json values) => jsonDecode(
+    jsonEncode(values).replaceAllMapped(
+      RegExp(r'"(max-)?(\d{3,4}|all)/([34])"'),
+      (old) => '"${old[1] ?? ''}${old[2] == 'all' ? 'full' : old[2]}-${int.parse(old[3]!) + 1}"',
+    ),
+  ) as Json;
 
   /// When others have changed something.
   Stream<void> get outside => _outside.stream;

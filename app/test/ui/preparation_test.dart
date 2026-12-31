@@ -191,7 +191,7 @@ void main() {
 
   testWidgets('a level says everything to a screen reader, and what was not timed is pale', (tester) async {
     await open(tester);
-    await finish(tester, leftOut: {'2160 480/3', '2160 1080/3'});
+    await finish(tester, leftOut: {'2160 480-4', '2160 1080-4'});
     expect(
       find.bySemanticsLabel('720 lines, 4 blocks, 4K, 7.9 ms, 60: Keeps up, 120: Keeps up, Balanced, Quality'),
       findsOneWidget,
@@ -302,7 +302,7 @@ void main() {
 
   testWidgets('the table says what the labels and the empty cells are', (tester) async {
     await open(tester, language: 'zh');
-    await finish(tester, leftOut: {'2160 480/3'});
+    await finish(tester, leftOut: {'2160 480-4'});
     expect(inside(table, find.text('蓝色标签：补到 60 帧时各预设使用的级别；P99：24 帧补到 60 帧时，99% 的新画面用时不超过该值')), findsOneWidget);
     expect(inside(table, find.text('–')), findsNWidgets(3 * 2 + 1)); // every size has four of the six levels
     expect(find.byTooltip('未测速，预设不使用该级别'), findsNWidgets(7));
@@ -450,7 +450,7 @@ void main() {
     for (final (language, brightness) in [('zh', Brightness.dark), ('en', Brightness.light)]) {
       store.values = const {};
       await open(tester, language: language, brightness: brightness, browser: true, extension: true);
-      await finish(tester, leftOut: {'2160 480/3', '2160 1080/3', '1440 480/3'});
+      await finish(tester, leftOut: {'2160 480-4', '2160 1080-4', '1440 480-4'});
       await shot(tester, 'extension_$language');
     }
     store.values = const {};

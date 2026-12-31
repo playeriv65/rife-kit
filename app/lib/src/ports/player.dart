@@ -65,7 +65,7 @@ abstract interface class Player {
   /// Shows the video as it is.
   Future<void> unsmooth();
 
-  /// How good the new frames may be from now on: `max-720/4` is this level or a faster one, whatever the GPU keeps up with, and `720/4` this one alone; a preset is
+  /// How good the new frames may be from now on: `max-720-5` is this level or a faster one, whatever the GPU keeps up with, and `720-5` this one alone; a preset is
   /// that of the network. null makes none, and the frames of the video are repeated. [gap] is the rest that the GPU gets
   /// after every 1.5 ms of work for them, as a share of that time: others draw sooner, new frames take longer.
   Future<void> limit(String? level, {double gap});

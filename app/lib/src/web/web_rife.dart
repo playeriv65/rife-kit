@@ -112,7 +112,7 @@ class WebRife implements Rife {
     const level = {
       'type': 'string',
       'default': 'quality',
-      'examples': ['smooth', 'balanced', 'quality', '720/4', 'all/4'],
+      'examples': ['smooth', 'balanced', 'quality', '720-5', 'full-5'],
     };
     Json action(String id, Json properties) => {
       'id': id,

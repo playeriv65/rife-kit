@@ -66,7 +66,7 @@ void main() {
       'fps': '4x',
       'format': 'editing',
       'model': 'rife-other',
-      'level': '720/4',
+      'level': '720-5',
     });
     expect(find.text('Waiting'), findsOneWidget);
 

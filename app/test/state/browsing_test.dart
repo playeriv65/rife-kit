@@ -189,9 +189,9 @@ void main() {
         for (final size in speedTest.sizes) (lines: size.lines, level: 'max-${size.of(Preset.smooth)}'),
       ]);
       expect(pages.films!.levels, hasLength(greaterThan(1)));
-      preferences['level'] = '720/4';
+      preferences['level'] = '720-5';
       await pumpEventQueue();
-      expect(pages.films!.levels, [(lines: 0, level: '720/4')]);
+      expect(pages.films!.levels, [(lines: 0, level: '720-5')]);
     });
 
     test('nothing where the GPU computes wrong pictures', () async {
@@ -223,9 +223,9 @@ void main() {
     final hd = pages.films!.levels.firstWhere((size) => size.lines == 1080);
     expect(hd.level, 'max-${speedTest.speedsFor(1080)!.of(Preset.smooth)}');
 
-    preferences['level'] = '720/4';
+    preferences['level'] = '720-5';
     await pumpEventQueue();
-    expect(pages.films!.levels, [(lines: 0, level: '720/4')]);
+    expect(pages.films!.levels, [(lines: 0, level: '720-5')]);
   });
 
   test('a GPU that computes wrong pictures gets no films of pages', () async {

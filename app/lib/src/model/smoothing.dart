@@ -1,7 +1,7 @@
 import 'action.dart';
 
 /// What people choose among, by the names of the program: how much of its time the GPU may spend on new frames. Which level of the network that is,
-/// the speed test says. A level is a text like `720/4`: at most so many lines of the picture, `all` of them, and the block after which it stops.
+/// the speed test says. A level is a text like `720-5`: at most so many lines of the picture, `full` for all of them, and how many blocks run.
 enum Preset {
   smooth,
   balanced,

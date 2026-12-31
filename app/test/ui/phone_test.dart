@@ -46,7 +46,7 @@ PlayerStatus film() => const PlayerStatus(
   sourceFps: 24,
   fps: 60,
   fullScreen: true,
-  smoothing: Smoothing(level: '720/4', meanMs: 17.9, p95Ms: 18.5),
+  smoothing: Smoothing(level: '720-5', meanMs: 17.9, p95Ms: 18.5),
   shown: 60,
   duration: Duration(hours: 1, minutes: 52),
   media: Media(

@@ -32,13 +32,13 @@ class Network {
   List<String> get automaticNames => _inOrder([for (final size in levels) ...size.automatic]);
 
   static List<String> _inOrder(List<String> names) {
-    (int, int) rank(String level) => switch (level.split('/')) {
-      [final lines, final block] => (int.tryParse(lines) ?? 1 << 30, int.parse(block)),
+    (int, int) rank(String level) => switch (level.split('-')) {
+      [final lines, final blocks] => (int.tryParse(lines) ?? 1 << 30, int.parse(blocks)),
       _ => (0, 0),
     };
     int order(String a, String b) {
-      final ((lines, block), (otherLines, otherBlock)) = (rank(a), rank(b));
-      return lines == otherLines ? block.compareTo(otherBlock) : lines.compareTo(otherLines);
+      final ((lines, blocks), (otherLines, otherBlocks)) = (rank(a), rank(b));
+      return lines == otherLines ? blocks.compareTo(otherBlocks) : lines.compareTo(otherLines);
     }
 
     return names.toSet().toList()..sort(order);

@@ -292,7 +292,7 @@ class Browsing extends ChangeNotifier {
     return (
       model: model,
       levels: switch (chosen) {
-        final String level when level.contains('/') => [(lines: 0, level: level)],
+        final String level when level.contains('-') => [(lines: 0, level: level)],
         _ when _speedTest.sizes.isEmpty => [(lines: 0, level: preset.name)],
         _ => [for (final size in _speedTest.sizes) (lines: size.lines, level: 'max-${size.of(preset)}')],
       },

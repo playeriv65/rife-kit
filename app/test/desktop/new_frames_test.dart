@@ -24,7 +24,7 @@ void main() {
   const working = {
     'state': 'working',
     'fps': '59.940',
-    'level': '720/3',
+    'level': '720-4',
     'frame-mean-ms': '5.10',
     'frame-p95-ms': '6.25',
   };
@@ -38,7 +38,7 @@ void main() {
     });
 
     test('gets what it needs when it starts, and nothing twice', () async {
-      await filter.limit(mpv, 'max-720/3');
+      await filter.limit(mpv, 'max-720-4');
       expect(mpv.commands, isEmpty); // there is no filter yet
       expect(await filter.start(mpv, screen, model: '/m/a.gguf'), isTrue);
       expect(mpv.commands.single, [
@@ -52,7 +52,7 @@ void main() {
               'library': '/p/rife.dll',
               'model': '/m/a.gguf',
               'cache': '/c',
-              'level': 'max-720/3',
+              'level': 'max-720-4',
               'display': '100.0',
               'max-width': '2560',
               'max-height': '1440',
@@ -71,10 +71,10 @@ void main() {
         return [for (final command in mpv.commands) command.sublist(2)];
       }
 
-      expect(await told(() => filter.limit(mpv, '480/3')), [
-        ['level', '480/3'],
+      expect(await told(() => filter.limit(mpv, '480-4')), [
+        ['level', '480-4'],
       ]);
-      expect(await told(() => filter.limit(mpv, '480/3', gap: 0.4)), [
+      expect(await told(() => filter.limit(mpv, '480-4', gap: 0.4)), [
         ['gap', '0.4'],
       ]);
       expect(await told(() => filter.limit(mpv, null)), [
@@ -117,9 +117,9 @@ void main() {
 
     test('hears what changes before mpv has answered', () async {
       final start = filter.start(mpv, screen, model: '/m/a.gguf');
-      await filter.limit(mpv, '480/3');
+      await filter.limit(mpv, '480-4');
       await start;
-      expect(mpv.commands.last, ['vf-command', 'rife', 'level', '480/3']);
+      expect(mpv.commands.last, ['vf-command', 'rife', 'level', '480-4']);
     });
 
     test('says how it does', () async {
@@ -127,7 +127,7 @@ void main() {
         (null, (enough: false, error: null, level: null)),
         ({'state': 'waiting'}, (enough: false, error: null, level: null)),
         ({'state': 'opening'}, (enough: false, error: null, level: null)),
-        (working, (enough: false, error: null, level: '720/3')),
+        (working, (enough: false, error: null, level: '720-4')),
         ({...working, 'level': ''}, (enough: false, error: null, level: null)), // the first one is still to come
         ({...working, 'state': 'enough'}, (enough: true, error: null, level: null)),
         ({...working, 'state': 'off'}, (enough: false, error: null, level: null)),
@@ -176,7 +176,7 @@ void main() {
       expect((said.enough, said.error), (enough, error));
     }
     final limit = File('${folder.path}/x.limit');
-    await filter.limit(_Mpv(), 'max-720/3', gap: 0.4);
-    expect(limit.readAsStringSync(), 'max-720/3 0.4');
+    await filter.limit(_Mpv(), 'max-720-4', gap: 0.4);
+    expect(limit.readAsStringSync(), 'max-720-4 0.4');
   });
 }

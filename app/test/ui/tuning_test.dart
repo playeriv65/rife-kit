@@ -59,7 +59,7 @@ void main() {
     'items': [
       if (current)
         for (final (lines, before) in [(1080, 2.0), (2160, 8.0)])
-          {'width': 1920, 'height': lines, 'level': 'all/4', 'before_ms': before, 'after_ms': before * after / 2},
+          {'width': 1920, 'height': lines, 'level': 'full-5', 'before_ms': before, 'after_ms': before * after / 2},
     ],
   };
 

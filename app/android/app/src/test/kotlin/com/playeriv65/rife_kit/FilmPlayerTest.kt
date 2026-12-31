@@ -36,7 +36,7 @@ private class Bench(var opens: Double = 200.0, first: FilmSettings? = SETTINGS) 
   private var from = 0.0
   private var since = 0.0
   private var asked = 0
-  var filter = """{"state":"working","level":"720/3"}"""
+  var filter = """{"state":"working","level":"720-4"}"""
   private fun position() = from + if (values["pause"] == "no") (now - since) / 1000 * values["speed"]!!.toDouble() else 0.0
 
   private fun move(to: Double) {
@@ -125,7 +125,7 @@ private class Bench(var opens: Double = 200.0, first: FilmSettings? = SETTINGS) 
 
   companion object {
     val PLACE = FilmPlace(0.0, 100.0, 1080.0, 608.0, "contain")
-    val SETTINGS = FilmSettings("/m.gguf", "/kernels", "/trusted.pem", 700, listOf(540 to "max-360/3", 1080 to "max-720/3", 2160 to "max-1080/3"))
+    val SETTINGS = FilmSettings("/m.gguf", "/kernels", "/trusted.pem", 700, listOf(540 to "max-360-4", 1080 to "max-720-4", 2160 to "max-1080-4"))
   }
 }
 
@@ -198,7 +198,7 @@ class FilmPlayerTest {
     b.film.sized(1, 640, 360)
     assertFalse(b.commands.any { "level" in it })
     b.film.sized(1, 1920, 1080)
-    assertEquals("vf-command @rife level max-720/3", b.commands.last())
+    assertEquals("vf-command @rife level max-720-4", b.commands.last())
   }
 
   @Test fun `a pause stands, and goes on without a jump`() {
@@ -291,7 +291,7 @@ class FilmPlayerTest {
     b.commands.clear()
     b.open(n = 2)
     assertEquals(2, b.made)
-    assertTrue("the filter is made anew", b.values["vf"]!!.contains("level=max-720/3"))
+    assertTrue("the filter is made anew", b.values["vf"]!!.contains("level=max-720-4"))
   }
 
   @Test fun `what mpv or the network says ends it`() {
@@ -323,16 +323,16 @@ class FilmPlayerTest {
   @Test fun `the level follows the size of the video and the settings`() {
     val b = Bench()
     b.open(width = 640, height = 360)
-    assertTrue(b.values["vf"]!!.contains("level=max-360/3"))
+    assertTrue(b.values["vf"]!!.contains("level=max-360-4"))
     assertTrue(b.values["vf"]!!.contains("max-width=2772:max-height=1272"))
-    b.film.change(Bench.SETTINGS.copy(levels = listOf(0 to "720/4")))
-    assertEquals("vf-command @rife level 720/4", b.commands.last())
+    b.film.change(Bench.SETTINGS.copy(levels = listOf(0 to "720-5")))
+    assertEquals("vf-command @rife level 720-5", b.commands.last())
     b.film.close(1)
     b.open(n = 2, width = 1080, height = 1920)
     assertTrue(b.values["vf"]!!.contains("max-width=1272:max-height=2772"))
-    assertEquals("max-720/3", Bench.SETTINGS.levelFor(1080, 1920, 1272 to 2772))
-    assertEquals("max-1080/3", Bench.SETTINGS.levelFor(3840, 2160, 1272 to 2772))
-    assertEquals("max-1080/3", Bench.SETTINGS.levelFor(7680, 4320, 5000 to 9000))
+    assertEquals("max-720-4", Bench.SETTINGS.levelFor(1080, 1920, 1272 to 2772))
+    assertEquals("max-1080-4", Bench.SETTINGS.levelFor(3840, 2160, 1272 to 2772))
+    assertEquals("max-1080-4", Bench.SETTINGS.levelFor(7680, 4320, 5000 to 9000))
     b.film.change(null)
     assertEquals(listOf("failed", "over"), b.states.takeLast(2))
   }
