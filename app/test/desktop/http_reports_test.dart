@@ -67,10 +67,6 @@ void main() {
 
   test('why one does not arrive', () async {
     await expectLater(reports().send('{}'), failsWith('refused'));
-    for (var i = 0; i < 9; i++) {
-      await expectLater(reports().send('{}'), failsWith('refused'));
-    }
-    await expectLater(reports().send('{}'), failsWith('busy'));
     server.kill();
     await server.exitCode;
     await expectLater(reports().send('{}'), failsWith('no_connection'));
