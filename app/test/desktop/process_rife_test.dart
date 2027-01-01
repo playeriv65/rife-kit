@@ -81,8 +81,8 @@ void main() {
     final result = await rife.run('device.presets', {
       'extent': 'brief',
     }, onFields: (fields) => heard.add(fields['kernels']));
-    expect((heard[2]! as Map)['720/3'], [14, 35]);
-    expect((heard.last! as Map)['720/3'], [35, 35]);
+    expect((heard[2]! as Map)['720-4'], [14, 35]);
+    expect((heard.last! as Map)['720-4'], [35, 35]);
     expect(result['sizes'], hasLength(1));
   });
 

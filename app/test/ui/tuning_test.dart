@@ -59,7 +59,7 @@ void main() {
     'items': [
       if (current)
         for (final (lines, before) in [(1080, 2.0), (2160, 8.0)])
-          {'width': 1920, 'height': lines, 'level': 'all/4', 'before_ms': before, 'after_ms': before * after / 2},
+          {'width': 1920, 'height': lines, 'level': '$lines-5', 'before_ms': before, 'after_ms': before * after / 2},
     ],
   };
 
@@ -100,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        '1080p All lines, 5 blocks: 2.00 → 1.90 ms per new frame  ·  4K All lines, 5 blocks: 8.00 → 7.60 ms per new frame',
+        '1080p 1080 lines, 5 blocks: 2.00 → 1.90 ms per new frame  ·  4K 2160 lines, 5 blocks: 8.00 → 7.60 ms per new frame',
       ),
       findsOneWidget,
     );

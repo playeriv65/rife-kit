@@ -26,13 +26,20 @@ REPOSITORY = 'https://github.com/playeriv65/rife.cpp'
 # What RIFE Kit needs, and what its archive is called behind rife.cpp-<version>-
 PACKAGES = {
     'program-windows-x64': 'program-windows-x64.zip',
+    'cuda-windows-x64': 'cuda-windows-x64.zip',
     'library-windows-x64': 'library-windows-x64.zip',
     'mpv-windows-x64': 'mpv-windows-x64.zip',
     'program-linux-x64': 'program-linux-x64.tar.gz',
+    'cuda-linux-x64': 'cuda-linux-x64.tar.gz',
     'program-android-arm64': 'program-android-arm64.tar.gz',
     'npm': 'npm.tgz',
     'source': 'source.tar.gz',  # as GitHub packs the tag: our mpv, the scripts for players, the catalog of models, and the engine for systems without a package
 }
+
+
+def check_version(version):
+    if tuple(map(int, version.split('.'))) < (0, 2, 4):
+        raise SystemExit(f'rife.cpp {version} uses old level names. RIFE Kit needs 0.2.4 or later.')
 
 
 def pinned():
@@ -77,6 +84,7 @@ def unpack(name, archive, of):
 
 def get(names, source):
     now = pinned()
+    check_version(now['version'])
     for name in names or now['packages']:
         if name not in now['packages']:
             raise SystemExit(f'engine.json has no {name}, only {", ".join(now["packages"])}')
@@ -99,6 +107,8 @@ def use(place, build):
         name = next((n for n, end in PACKAGES.items() if place.name.endswith('-' + end)), None)
         if not name:
             raise SystemExit(f'{place.name} is no package that RIFE Kit uses')
+        if release := re.match(r'rife\.cpp-(\d+\.\d+\.\d+)-', place.name):
+            check_version(release[1])
         unpack(name, place, 'own')
         return print(f'{name}: {place}')
     if not (place / 'include/rife.h').exists():
@@ -143,6 +153,7 @@ def pin(tag, source):
     if len(versions) != 1:
         raise SystemExit(f'{tag} has no package for npm, or several')
     (version,) = versions
+    check_version(version)
     packages = {}
     for name, end in PACKAGES.items():
         file = f'rife.cpp-{version}-{end}'

@@ -1,13 +1,21 @@
 import 'action.dart';
 
 /// What people choose among, by the names of the program: how much of its time the GPU may spend on new frames. Which level of the network that is,
-/// the speed test says. A level is a text like `720/4`: at most so many lines of the picture, `all` of them, and the block after which it stops.
+/// the speed test says. A level is a text like `720-5`: at most so many lines of the picture, `full` for all of them, and how many blocks run.
 enum Preset {
   smooth,
   balanced,
   quality;
 
   static Preset? of(Object? name) => values.asNameMap()[name];
+}
+
+/// Before 0.2.4 the second number was the index of the last block. [lines] is known for measurements.
+String savedLevel(String name, {int? lines}) {
+  final old = RegExp(r'^(max-)?(all|[1-9]\d{0,4})/([34])$').firstMatch(name);
+  if (old == null) return name;
+  final size = old[2] == 'all' ? lines ?? 'full' : old[2];
+  return '${old[1] ?? ''}$size-${int.parse(old[3]!) + 1}';
 }
 
 /// The levels that a network has for pictures of up to so many [lines], the fastest first.
@@ -20,6 +28,11 @@ class SizeLevels {
 
   /// Where nobody has timed the GPU.
   final Map<Preset, String> presets;
+
+  /// The program names the full picture by its size, even though the choice applies to videos of every size.
+  late final List<String> choices = [
+    for (final level in all) level == '$lines-5' && !automatic.contains(level) ? 'full-5' : level,
+  ];
 
   SizeLevels.fromJson(Json json)
     : lines = json['lines']! as int,
@@ -56,7 +69,8 @@ class SizeSpeeds {
   final Map<String, Speed> levels;
   final Map<int, ({Map<Preset, String> levels, bool keepsUp})> _presets;
 
-  SizeSpeeds.fromJson(Json json)
+  /// A saved preset can name a level no longer in the network. Keep the other presets and the measurements.
+  SizeSpeeds.fromJson(Json json, {SizeLevels? available})
     : lines = json['lines']! as int,
       levels = {
         for (final item in (json['items']! as List).cast<Json>()) item['level']! as String: Speed.fromJson(item),
@@ -66,7 +80,8 @@ class SizeSpeeds {
           item['fps']! as int: (
             levels: {
               for (final preset in Preset.values)
-                if (item[preset.name] case final String level) preset: level,
+                if (item[preset.name] case final String level)
+                  preset: available == null || available.automatic.contains(level) ? level : available.presets[preset]!,
             },
             keepsUp: item['keeps_up']! as bool,
           ),

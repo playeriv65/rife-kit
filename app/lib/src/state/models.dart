@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../model/action.dart';
 import '../model/network.dart';
+import '../model/smoothing.dart';
 import '../ports/rife.dart';
 import 'preferences.dart';
 
@@ -34,6 +35,12 @@ class Models extends ChangeNotifier {
     Network? here(Object? id) => _all.where((model) => model.id == id && model.file != null).firstOrNull;
     return here(_preferences['model']) ?? here(_standard);
   }
+
+  /// A preset or a level the chosen network has.
+  String get level => switch (_preferences['level']) {
+    final String name when Preset.of(name) != null || current?.levelNames.contains(name) == true => name,
+    _ => Preset.balanced.name,
+  };
 
   void use(Network model) {
     _preferences['model'] = model.id == _standard ? null : model.id;
@@ -126,6 +133,8 @@ class Models extends ChangeNotifier {
   Future<void> _list() async {
     final result = await _rife.run('model.list', {if (_asked) 'which': 'all'});
     _all = [for (final item in result['items']! as List) Network.fromJson(item as Json)];
+    final kept = _preferences['level'];
+    if (kept != null && current?.levels.isNotEmpty == true && kept != level) _preferences['level'] = level;
     _offline = result.containsKey('not_refreshed');
     notifyListeners();
   }

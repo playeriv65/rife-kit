@@ -676,8 +676,9 @@ String? _timeOf(L10n l10n, Playback playback, String level) => switch (playback.
 };
 
 /// A level, and its time if it is known.
-String? _aboutLevel(L10n l10n, Playback playback, String? level) =>
-    level == null ? null : [levelLabel(l10n, level), ?_timeOf(l10n, playback, level)].join('  ·  ');
+String? _aboutLevel(L10n l10n, Playback playback, String? level) => level == null
+    ? null
+    : [levelLabel(l10n, playback.shownLevel(level)), ?_timeOf(l10n, playback, level)].join('  ·  ');
 
 /// All levels of the network, behind one line as long as none of them is chosen.
 class _ByHand extends StatefulWidget {
@@ -709,13 +710,13 @@ class _ByHandState extends State<_ByHand> {
           onTap: () => setState(() => _open = !_open),
         ),
         if (_open)
-          for (final level in playback.levels?.all ?? const <String>[])
+          for (final MapEntry(key: shown, value: level) in playback.choices.entries)
             Padding(
               padding: const EdgeInsets.only(left: 14),
               child: Choice(
-                label: levelLabel(l10n, level),
+                label: levelLabel(l10n, shown),
                 note: playback.keepsUp(level) == false ? l10n.tooSlow : _timeOf(l10n, playback, level),
-                selected: playback.byHand == level,
+                selected: playback.byHand != null && playback.shownLevel(playback.byHand!) == shown,
                 onTap: () => playback.byHand = level,
               ),
             ),

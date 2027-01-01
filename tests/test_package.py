@@ -19,12 +19,22 @@ import package  # noqa: E402
 
 KIT = package.version()
 SYSTEMS = {'windows-x64': 'zip', 'linux-x64': 'tar.gz'}
-PAPERS = 'README.md', 'README.zh.md', 'LICENSE', 'NOTICE', 'files.json', 'models/rife-4.25-lite-enhanced.gguf'
+PAPERS = 'README.md', 'README.zh.md', 'LICENSE', 'NOTICE', 'files.json'
+MODEL = 'models/rife-4.25-lite-enhanced.gguf'
 RELEASE = {  # what the archives of rife.cpp have
-    'program-windows-x64': ('rife.exe', 'rife-cuda.dll', 'cli.md', *PAPERS),
-    'library-windows-x64': ('bin/rife.dll', 'bin/rife-cuda.dll', *PAPERS),
-    'mpv-windows-x64': ('rifecpp.dll', 'vapoursynth.md', 'mpv-lazy/MEMC_RIFE_VK.vpy', 'mpv-lazy/rife.lua', *PAPERS),
-    'program-linux-x64': ('rife', 'librife-cuda.so', 'cli.md', *PAPERS),
+    'program-windows-x64': ('rife.exe', 'cli.md', MODEL, *PAPERS),
+    'library-windows-x64': ('bin/rife.dll', *PAPERS),
+    'mpv-windows-x64': (
+        'rifecpp.dll',
+        'vapoursynth.md',
+        'mpv-lazy/MEMC_RIFE_VK.vpy',
+        'mpv-lazy/rife.lua',
+        MODEL,
+        *PAPERS,
+    ),
+    'program-linux-x64': ('rife', 'cli.md', MODEL, *PAPERS),
+    'cuda-linux-x64': ('librife-cuda.so', 'files.json'),
+    'cuda-windows-x64': ('rife-cuda.dll', 'files.json'),
 }
 
 
@@ -34,7 +44,7 @@ def write(path, text=None):
 
 
 @pytest.fixture
-def made(tmp_path, monkeypatch):
+def inputs(tmp_path, monkeypatch):
     """The packages out of what the jobs before hand over, with files that are only their names"""
     parts, assets = tmp_path / 'parts', tmp_path / 'assets'
     monkeypatch.setattr(package, 'ENGINE', tmp_path / 'engine')
@@ -70,6 +80,12 @@ def made(tmp_path, monkeypatch):
         small[address] = package.checksum(file.read_bytes()), places
     monkeypatch.setattr(package, 'RUNTIME', small)
 
+    return parts, assets
+
+
+@pytest.fixture
+def made(tmp_path, inputs):
+    parts, assets = inputs
     work, out = tmp_path / 'work', tmp_path / 'out'
     package.build(parts, assets, work)
     package.take(work, tmp_path / 'unsigned')
@@ -107,12 +123,29 @@ def test_what_the_packages_hold(made):
         assert z.read(f'RIFE-Kit-{KIT}-windows-x64-portable/tools/version') == b'9.8.7\n'
     portable = inside(archive)
     assert {'tools/rife.exe', 'player/rife.dll', 'player/mpv.exe', 'NOTICE', 'NOTICE-rife.cpp'} <= portable
+    assert {'tools/rife-cuda.dll', 'player/rife-cuda.dll', f'tools/{MODEL}'} <= portable
     extension = {n.removeprefix('extension/') for n in portable if n.startswith('extension/')}
     assert extension == {'manifest.json', 'files/models.json'}
     ours = {n.removeprefix('tools/players/') for n in portable if n.startswith('tools/players/')}
     assert {n for n in ours if '/' not in n} == {'rifecpp.dll', 'MEMC_RIFE_VK.vpy', 'rife.lua'}
     places = [*package.WHEEL[1].values(), *(place for _, all in package.RUNTIME.values() for place in all.values())]
     assert {n for n in ours if '/' in n} == {f'potplayer/{place}' for place in places}
+
+
+def test_without_cuda(tmp_path, inputs):
+    for system in SYSTEMS:
+        (package.ENGINE / f'cuda-{system}').rename(tmp_path / system)
+    work = tmp_path / 'work'
+    package.build(*inputs, work)
+    assert not list(work.rglob('*cuda*'))
+    assert len(list(work.rglob(MODEL))) == 2
+
+
+@pytest.mark.parametrize('name', ['cuda-linux-x64', 'library-windows-x64', 'mpv-windows-x64'])
+def test_never_mix_engine_versions(tmp_path, inputs, name):
+    write(package.ENGINE / name / 'files.json', '{"version":"9.8.6"}')
+    with pytest.raises(SystemExit, match=name):
+        package.build(*inputs, tmp_path / 'work')
 
 
 def test_the_notes_name_every_file(made):
@@ -152,3 +185,24 @@ def test_the_engine_is_the_one_that_is_named(tmp_path, monkeypatch):
     (tmp_path / 'engine/npm.sha256').unlink()
     with pytest.raises(SystemExit, match='not the one of engine.json'):
         engine.get([], tmp_path)
+
+
+def test_pin_cuda(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, 'PINNED', tmp_path / 'engine.json')
+    for end in engine.PACKAGES.values():
+        write(tmp_path / f'rife.cpp-0.2.4-{end}')
+    engine.pin('v0.2.4', tmp_path)
+    for system, end in SYSTEMS.items():
+        assert engine.pinned()['packages'][f'cuda-{system}']['file'] == f'rife.cpp-0.2.4-cuda-{system}.{end}'
+
+
+def test_old_names_are_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, 'PINNED', tmp_path / 'engine.json')
+    write(engine.PINNED, '{"version":"0.2.3","packages":{}}')
+    write(tmp_path / 'rife.cpp-0.2.3-npm.tgz')
+    with pytest.raises(SystemExit, match='0.2.4'):
+        engine.get([], tmp_path)
+    with pytest.raises(SystemExit, match='0.2.4'):
+        engine.pin('v0.2.3', tmp_path)
+    with pytest.raises(SystemExit, match='0.2.4'):
+        engine.use(tmp_path / 'rife.cpp-0.2.3-npm.tgz', None)

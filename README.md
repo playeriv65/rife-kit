@@ -49,14 +49,14 @@ Videos are processed on your device only. Speed test results and error reports a
 
 ## Build
 
-Flutter 3.47.7, Python 3.12, Node 24; on Linux the headers of GTK 3.
+rife.cpp 0.2.4 or later, Flutter 3.47.7, Python 3.12, Node 24; on Linux the headers of GTK 3.
 
 ```
 python tools/engine.py get        # rife.cpp as released, checked by the hashes in engine.json
 cd app && flutter build linux     # or windows
 ```
 
-Copy `rife` with its `models` from `engine/program-<system>` into the folder `tools` beside the program. The other systems: [Windows](docs/windows.md), [Android](docs/android.md), [macOS](docs/macos.md), [browsers](web/README.md). To use an engine of your own: [docs/release.md](docs/release.md#the-engine).
+Copy `rife` with its `models` from `engine/program-<system>` into the folder `tools` beside the program. For CUDA, copy the shared library from the matching `engine/cuda-<system>` into `tools` too. On Windows put a copy beside `player/rife.dll` as well. The other systems: [Windows](docs/windows.md), [Android](docs/android.md), [macOS](docs/macos.md), [browsers](web/README.md). To use an engine of your own: [docs/release.md](docs/release.md#the-engine).
 
 ## License
 

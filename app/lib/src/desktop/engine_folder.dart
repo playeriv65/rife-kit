@@ -41,7 +41,8 @@ class EngineFolder {
   static String placeOf(Folders folders, String version) => folders.portable
       ? p.join(folders.program, '$_start$version')
       : p.join(folders.cache, 'engines', '$_start$version');
-  static const _start = 'engine-';
+  // An older Kit sharing these settings looks for engine-<version> without consulting the signed list again.
+  static const _start = 'engine2-';
 
   /// The engine [version] if it is there, whole, and newer than the one that came with this program.
   static EngineFolder? find(Folders folders, String? version) {

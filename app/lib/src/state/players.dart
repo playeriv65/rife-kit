@@ -130,7 +130,11 @@ class Players extends ChangeNotifier {
               when player.state == SetupState.update &&
                   !player.running &&
                   (_engines == null || _refusals[player.id] != _engines.running)) {
-            await _put(player.id, {..._arguments(player.id, setup.level, always: setup.always), 'model': setup.model});
+            final model = _models.all.where((model) => model.id == setup.model).firstOrNull;
+            final saved = savedLevel(setup.level);
+            final known = model?.levelNames.contains(saved.replaceFirst(RegExp('^max-'), '')) == true;
+            final level = known || Preset.of(saved) != null ? saved : Preset.balanced.name;
+            await _put(player.id, {..._arguments(player.id, level, always: setup.always), 'model': setup.model});
           }
         }
       } on RifeException {

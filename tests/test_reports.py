@@ -26,7 +26,7 @@ REPORT = {
     'benchmark': {
         'device': 'Radeon 780M',
         'driver': '32.0.21030.2001',
-        'sizes': [{'lines': 1080, 'items': [{'level': '360/3', 'gpu_mean_ms': 3.14}]}],
+        'sizes': [{'lines': 1080, 'items': [{'level': '360-4', 'gpu_mean_ms': 3.14}]}],
     },
 }
 
@@ -178,7 +178,7 @@ SPEED = {
     'engine': '0.1.0',
     'model': 'rife-4.25-lite-enhanced 2026-12-23',
     'device': 'Adreno 750',
-    'sizes': [{'lines': 1080, 'items': [{'level': '360/3', 'gpu_mean_ms': 10.3, 'gpu_p99_ms': 11.5}]}],
+    'sizes': [{'lines': 1080, 'items': [{'level': '360-4', 'gpu_mean_ms': 10.3, 'gpu_p99_ms': 11.5}]}],
     'settled': True,
     'busy': False,
 }
@@ -186,10 +186,10 @@ SPEED = {
 
 def test_what_an_update_of_the_engine_brought(reports, send):
     before = {'engine': '0.0.9', 'driver': '512.800', 'sizes': SPEED['sizes']}
-    sizes = [{'lines': 1080, 'items': [{'level': '360/3', 'gpu_mean_ms': 8.1}]}]
+    sizes = [{'lines': 1080, 'items': [{'level': '360-4', 'gpu_mean_ms': 8.1}]}]
     assert send(packed({**SPEED, 'extent': 'whole', 'before': before, 'sizes': sizes}), path='/report?speed')[0] == 200
     line = run(reports, 'speeds')[1].splitlines()[1]
-    assert 'whole' in line and '360/3 8.1' in line and '0.0.9: 360/3 10.3' in line
+    assert 'whole' in line and '360-4 8.1' in line and '0.0.9: 360-4 10.3' in line
 
 
 def test_a_report_that_went_by_itself_says_so(reports, send):
@@ -202,14 +202,14 @@ def test_a_report_that_went_by_itself_says_so(reports, send):
 def test_speeds_lie_apart_from_the_reports(reports, send):
     send(packed(REPORT))
     for ms in (10.3, 9.1):
-        sizes = [{'lines': 1080, 'items': [{'level': '360/3', 'gpu_mean_ms': ms, 'gpu_p99_ms': 11.5}]}]
+        sizes = [{'lines': 1080, 'items': [{'level': '360-4', 'gpu_mean_ms': ms, 'gpu_p99_ms': 11.5}]}]
         assert send(packed({**SPEED, 'sizes': sizes}), path='/report?speed')[0] == 200
         time.sleep(0.05)
     assert 'Adreno' not in run(reports, 'list')[1] + run(reports, 'table')[1]
     head, new, old = run(reports, 'speeds')[1].splitlines()
-    for part in ('Adreno 750', 'Pixel 9, Android 16, Chrome 159', '0.1.0', '360/3 9.1', time.strftime('%Y-')):
+    for part in ('Adreno 750', 'Pixel 9, Android 16, Chrome 159', '0.1.0', '360-4 9.1', time.strftime('%Y-')):
         assert part in new
-    assert '360/3 10.3' in old and 'Radeon' not in new + old
+    assert '360-4 10.3' in old and 'Radeon' not in new + old
     assert len(run(reports, 'speeds', '1')[1].splitlines()) == 2
     assert run(reports, 'delete', new.split()[-1])[0] == 0
     assert len(run(reports, 'speeds')[1].splitlines()) == 2

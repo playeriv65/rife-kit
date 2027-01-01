@@ -90,8 +90,8 @@ const green = 'green';
 
 // see(points, seconds): waits until the page looks like that, [x, y, colour]..., y below 0 from the bottom; a colour that begins with ! must not be there. [x, y, 'covered', width, height]: in this part of
 // the page something lies over our picture
-const timed = Object.entries({ '360/3': 4, '480/3': 9, '720/3': 12 }).map(([level, ms]) => ({ level, gpu_mean_ms: ms, gpu_p99_ms: ms }));
-const presets = [{ fps: 60, smooth: '360/3', balanced: '480/3', quality: '720/3' }];
+const timed = Object.entries({ '360-4': 4, '480-4': 9, '720-4': 12 }).map(([level, ms]) => ({ level, gpu_mean_ms: ms, gpu_p99_ms: ms }));
+const presets = [{ fps: 60, smooth: '360-4', balanced: '480-4', quality: '720-4' }];
 const speed = { a: { at: '2026', sizes: [{ lines: 1080, items: timed, presets }] } }; // of a test in RIFE Kit
 const cases = {
   // The popup, with two videos of which the larger one is meant
@@ -111,7 +111,7 @@ const cases = {
       await popup.says(runs, 5);
       if (!/^\d+\.\d of 20\.\d ms$/.test(await popup.text('#ms'))) throw new Error(`the time is ${await popup.text('#ms')}`);
       await popup.press('#presets button');
-      for (let i = 0; i < 40 && (await level()) !== '360/3'; ++i) await sleep(250);
+      for (let i = 0; i < 40 && (await level()) !== '360-4'; ++i) await sleep(250);
       if ((await kept()).level !== 'smooth') throw new Error('the choice is not kept');
       await popup.close();
       // Opened again it shows what is
@@ -123,7 +123,7 @@ const cases = {
       await popup.until(`$('[aria-pressed=true]')?.textContent`, (now) => now?.startsWith('Quality'), 2);
       await popup.press('#presets button');
       await popup.until(`$('[aria-pressed=true]')?.textContent`, (now) => now?.startsWith('Smooth'), 2);
-      await kept({ level: '720/4' }); // by hand, in RIFE Kit
+      await kept({ level: '720-5' }); // by hand, in RIFE Kit
       await popup.until(`$('#manual').textContent + !$('[aria-pressed=true]')`, (now) => now === 'By hand · 720 lines, 5 blockstrue', 2);
       await kept({ level: 'balanced', language: 'zh' });
       await popup.says(/^24 → [3-6]\d 帧\/秒 · \d+ 行[四五]模块( · 速度不足)?$/, 3);
@@ -238,7 +238,7 @@ const cases = {
       if (about !== 'video on a page' || platform !== 'extension') throw new Error(`about ${about}, from ${platform}`);
       for (const part of [
         /^site: a computer nearby/,
-        /new, film 1280x720, 2[34]\.\d+ fps, drawn in a worker, chosen \w+, level \d+\/\d/,
+        /new, film 1280x720, 2[34]\.\d+ fps, drawn in a worker, chosen \w+, level \d+-\d/,
         /page held up \d+ times/,
       ])
         if (!part.test(videos)) throw new Error(`the report has no ${part}`);
@@ -323,7 +323,7 @@ const cases = {
     see: [[...middle, ours]],
     async then({ page, click, see, worker, level, kept }) {
       // A card that others use too may allow only the first level
-      const items = ['360/3', '480/3', '720/3', '720/4'].map((level, i) => ({ level, gpu_mean_ms: 2 + i, gpu_p99_ms: 2 + i }));
+      const items = ['360-4', '480-4', '720-4', '720-5'].map((level, i) => ({ level, gpu_mean_ms: 2 + i, gpu_p99_ms: 2 + i }));
       const { speed, level: before = 'balanced' } = await kept();
       await kept({ level: 'quality', speed: { fast: { at: '2026-01-01', sizes: [{ lines: 1080, items, presets: [] }] } } });
       const size = await page.evaluate(`(({ videoWidth, videoHeight }) => videoWidth + 'x' + videoHeight)(document.querySelector('video'))`);
@@ -332,7 +332,7 @@ const cases = {
       let first;
       for (let i = 0; i < 80 && !(first = await times()); ++i) await sleep(250);
       if (!first?.alone[1]) throw new Error(`kept: ${JSON.stringify(first)}`);
-      const other = first.level === '480/3' ? '360/3' : '480/3';
+      const other = first.level === '480-4' ? '360-4' : '480-4';
       await click();
       await sleep(300);
       await worker(`chrome.storage.local.get('rife-times').then((all) => { (${own}).level = '${other}'; return chrome.storage.local.set(all); })`);
@@ -779,8 +779,8 @@ async function home(app, [id, other]) {
       `[...document.querySelectorAll('flt-semantics, flt-semantics *')].map((e) => e.getAttribute('aria-label') ?? (e.children.length ? '' : e.textContent)).join('\\n')`,
     );
     for (const preset of ['smooth', 'balanced', 'quality']) {
-      const [lines, block] = found[preset].split('/');
-      if (!new RegExp(`^${lines} lines, ${+block + 1} blocks, 1080p, [0-9.]+ ms, .*(${preset}|All presets)`, 'im').test(said))
+      const [lines, blocks] = found[preset].split('-');
+      if (!new RegExp(`^${lines} lines, ${blocks} blocks, 1080p, [0-9.]+ ms, .*(${preset}|All presets)`, 'im').test(said))
         throw new Error(`no figures of ${preset} in ${said}`);
     }
 
@@ -806,7 +806,7 @@ async function home(app, [id, other]) {
     await app.click('All lines, 5 blocks');
     await app.shot('home_by_hand');
     await page.send('Page.bringToFront');
-    await uses('all/4', 15);
+    await uses('720-5', 15);
     await app.page.send('Page.bringToFront');
     await app.click('Quality');
     await page.send('Page.bringToFront');

@@ -150,11 +150,12 @@ export class Panel {
     this.buttons.forEach((button, i) => {
       const found = choice?.of[presets[i]] ?? wanted({ ...kept, level: presets[i] }, lines).replace('max-', '');
       put(button.children[0], nameOf(language, presets[i]));
-      put(button.children[1], found.includes('/') ? nameOf(language, found) : '');
+      put(button.children[1], found.includes('-') ? nameOf(language, found) : '');
       button.ariaPressed = `${level === presets[i]}`;
     });
-    put($('#manual'), manual(language, level) ?? '');
-    $('#manual').hidden = !manual(language, level);
+    const byHand = manual(language, level, page.lines);
+    put($('#manual'), byHand ?? '');
+    $('#manual').hidden = !byHand;
     $('#unmeasured').hidden = measured(kept);
     put($('#unmeasured span'), t('unmeasured'));
     put($('#measure'), t('measure'));

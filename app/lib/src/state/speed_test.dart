@@ -155,7 +155,7 @@ class SpeedTest extends ChangeNotifier {
           for (final one in newer)
             if (one['lines'] == size['lines']) ...one['items']! as List,
         ],
-      }),
+      }, available: _models.current?.levelsFor(size['lines']! as int)),
   ];
 
   /// What memory and arithmetic of the GPU reached when it was last looked at, and when that was.

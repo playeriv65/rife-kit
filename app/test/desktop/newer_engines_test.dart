@@ -48,7 +48,7 @@ void main() {
       settings: p.join(folder.path, 'kit', 'user'),
       cache: p.join(folder.path, 'kit', 'user', 'cache'),
     );
-    write('kit/tools/version', '0.2.2\n');
+    write('kit/tools/version', '0.2.4\n');
     write('kit/tools/players/potplayer/Lib/x.pyd', 'python');
   });
   tearDown(() async {
@@ -90,15 +90,16 @@ void main() {
   Future<void> publish(
     List<Map<String, Object>> engines, {
     SimpleKeyPair? by,
+    int schema = 2,
     int signed = 1000,
     String on = 'files',
   }) async {
-    final list = jsonEncode({'schema': 1, 'signed': signed, 'engines': engines});
+    final list = jsonEncode({'schema': schema, 'signed': signed, 'engines': engines});
     final signature = await Ed25519().sign(utf8.encode(list), keyPair: by ?? key);
     served['/$on/engines.json'] = utf8.encode(jsonEncode({'list': list, 'signature': base64.encode(signature.bytes)}));
   }
 
-  NewerEngines engines([String present = '0.2.2']) {
+  NewerEngines engines([String present = '0.2.4']) {
     final all = NewerEngines(folders, present, public, [
       for (final place in const ['files', 'main']) Uri.parse('http://127.0.0.1:${server.port}/$place/engines.json'),
     ]);
@@ -126,21 +127,22 @@ void main() {
   Matcher failsWith(String code) => throwsA(isA<EngineException>().having((e) => e.code, 'code', code));
 
   test('a newer one lies beside the first, whole, and is found at the next start', () async {
-    await publish([await release('0.2.3')]);
+    await publish([await release('0.2.5')]);
     final all = engines(), newer = await all.newer();
-    expect(newer!.version, '0.2.3');
+    expect(newer!.version, '0.2.5');
     await all.fetch(newer);
-    final found = EngineFolder.find(folders, '0.2.3')!;
-    expect(File(found.program).readAsStringSync(), 'program 0.2.3');
-    expect(File(found.library).readAsStringSync(), 'library 0.2.3');
+    final found = EngineFolder.find(folders, '0.2.5')!;
+    expect(p.basename(p.dirname(found.program)), isNot('engine-0.2.5'), reason: 'an older Kit shares the cache');
+    expect(File(found.program).readAsStringSync(), 'program 0.2.5');
+    expect(File(found.library).readAsStringSync(), 'library 0.2.5');
     expect(p.dirname(p.dirname(found.program)), folders.program, reason: '`rife` looks for `user` there');
     expect(File(p.join(p.dirname(found.program), 'players/potplayer/Lib/x.pyd')).existsSync(), isTrue);
     expect(found.environment['RIFE_MODELS'], p.join(folders.program, 'tools', 'models'));
     expect(asked.map((r) => (r.uri.query, r.headers.value('user-agent'))).toSet(), {('', 'RIFE Kit')});
 
     // A program that came with a newer one uses its own, and the other goes
-    write('kit/tools/version', '0.2.4');
-    expect(EngineFolder.find(folders, '0.2.3'), null);
+    write('kit/tools/version', '0.2.6');
+    expect(EngineFolder.find(folders, '0.2.5'), null);
     EngineFolder.tidy(folders, null);
     expect(Directory(p.dirname(found.program)).existsSync(), isFalse);
     expect(Directory(p.join(folders.program, 'tools')).existsSync(), isTrue);
@@ -158,7 +160,7 @@ void main() {
         ..headers.set('location', 'http://127.0.0.1:${server.port}/main/engines.json')
         ..close();
     });
-    NewerEngines through(int port) => NewerEngines(folders, '0.2.2', public, [
+    NewerEngines through(int port) => NewerEngines(folders, '0.2.4', public, [
       Uri.parse('http://site.test/engines.json'),
     ], proxy: (address) async => address.host == 'site.test' ? 'PROXY 127.0.0.1:$port' : 'DIRECT');
     expect(await through(proxy.port).newer(), null);
@@ -174,26 +176,33 @@ void main() {
   });
 
   test('one with a file missing is not used', () async {
-    await publish([await release('0.2.3')]);
+    await publish([await release('0.2.5')]);
     final all = engines();
     await all.fetch((await all.newer())!);
-    File(EngineFolder.find(folders, '0.2.3')!.library).deleteSync();
-    expect(EngineFolder.find(folders, '0.2.3'), null);
+    File(EngineFolder.find(folders, '0.2.5')!.library).deleteSync();
+    expect(EngineFolder.find(folders, '0.2.5'), null);
+  });
+
+  test('a signed list for different level names offers no engine', () async {
+    for (final schema in [1, 3]) {
+      await publish([await release('0.2.5')], schema: schema);
+      expect(await offered(), isNull);
+    }
   });
 
   test('only a later one with the same interface is newer', () async {
-    await publish([await release('0.2.3'), await release('0.3.0')]);
-    expect((await engines('0.2.3').newer(), await engines('0.2.10').newer()), (null, null));
-    expect((await engines('0.3.1').newer(), (await engines().newer())!.version), (null, '0.2.3'));
+    await publish([await release('0.2.5'), await release('0.3.0')]);
+    expect((await engines('0.2.5').newer(), await engines('0.2.10').newer()), (null, null));
+    expect((await engines('0.3.1').newer(), (await engines().newer())!.version), (null, '0.2.5'));
   });
 
   test('a list of somebody else, or one that was changed, is refused', () async {
-    final entry = await release('0.2.3');
+    final entry = await release('0.2.5');
     await publish([entry], by: await Ed25519().newKeyPair());
     await expectLater(engines().newer(), failsWith('untrusted'));
     await publish([entry]);
     served['/files/engines.json'] = utf8.encode(
-      utf8.decode(served['/files/engines.json']!).replaceAll('0.2.3', '0.2.9'),
+      utf8.decode(served['/files/engines.json']!).replaceAll('0.2.5', '0.2.9'),
     );
     await expectLater(engines().newer(), failsWith('untrusted'));
     served['/files/engines.json'] = utf8.encode('<html>');
@@ -203,38 +212,38 @@ void main() {
   });
 
   test('a package that is not the one of the list leaves nothing behind', () async {
-    await publish([await release('0.2.3')]);
+    await publish([await release('0.2.5')]);
     final name = served.keys.firstWhere((name) => name.endsWith(end));
     served[name] = [...served[name]!]..last ^= 1;
     final all = engines(), newer = (await all.newer())!;
     await expectLater(all.fetch(newer), throwsA(isA<EngineException>()));
-    expect(EngineFolder.find(folders, '0.2.3'), null);
+    expect(EngineFolder.find(folders, '0.2.5'), null);
     expect(Directory(folders.program).listSync().map((e) => p.basename(e.path)), unorderedEquals(['tools', 'user']));
   });
 
   test('no list from before one that was seen counts, wherever it comes from', () async {
-    final bad = await release('0.2.3');
+    final bad = await release('0.2.5');
     await publish([bad]);
-    expect(await offered(), '0.2.3');
+    expect(await offered(), '0.2.5');
     await publish([], signed: 2000, on: 'main'); // withdrawn, and one place still has the list of before
     expect(await offered(), null);
     served.remove('/main/engines.json');
     await expectLater(engines().newer(), failsWith('untrusted'));
     await publish([bad], signed: 3000);
-    expect(await offered(), '0.2.3');
+    expect(await offered(), '0.2.5');
   });
 
-  test('tools/engines.py of rife.cpp writes such a list', () async {
+  test('a real signed list from tools/engines.py with the previous schema is ignored', () async {
     // Made by it with a key that is gone
     served['/files/engines.json'] = utf8.encode(
       r'''{"list": "{\n \"schema\": 1,\n \"signed\": 1798676228,\n \"engines\": [\n  {\n   \"version\": \"0.2.3\",\n   \"packages\": {\n    \"windows-x64\": {\n     \"url\": \"https://github.com/playeriv65/rife.cpp/releases/download/v0.2.3/rife.cpp-0.2.3-update-windows-x64.zip\",\n     \"size\": 2,\n     \"sha256\": \"cf945b5236e101dbe0471d5200f28b1ae64f21c1f35bf55fcf40cd0fe42cd8e7\"\n    },\n    \"linux-x64\": {\n     \"url\": \"https://github.com/playeriv65/rife.cpp/releases/download/v0.2.3/rife.cpp-0.2.3-update-linux-x64.tar.gz\",\n     \"size\": 2,\n     \"sha256\": \"6d7ebc44c5bc26207e62f4f628f912e1a0f41ed11764891aa7dd99eab83228e7\"\n    }\n   }\n  }\n ]\n}", "signature": "s8ShCZK9A091Dqo7u1K5pHy4x3yQrTHtv9jh8IOz5KUl4IITmHyDC6hEleDIU0D8xRCxk+A08rPptYGqRtvFAw=="}''',
     );
     public = base64.decode('W6837Bf3n2YI5IxsJh+MaWTfmiMOyVkfwYpxECMUl18=');
-    expect(await offered(), '0.2.3');
+    expect(await offered(), isNull);
   });
 
   test('what another RIFE Kit uses or tries stays, and two never fetch at once', () async {
-    await publish([await release('0.2.3')]);
+    await publish([await release('0.2.5')]);
     final end = await another('engines.update', 'exclusive');
     final all = engines(), newer = (await all.newer())!;
     await expectLater(all.fetch(newer), failsWith('busy'));
@@ -242,9 +251,9 @@ void main() {
     await all.fetch(newer);
     final close = await another('engines.open', 'shared');
     EngineFolder.tidy(folders, null);
-    expect(EngineFolder.find(folders, '0.2.3'), isNotNull);
+    expect(EngineFolder.find(folders, '0.2.5'), isNotNull);
     await close();
     EngineFolder.tidy(folders, null);
-    expect(EngineFolder.find(folders, '0.2.3'), null);
+    expect(EngineFolder.find(folders, '0.2.5'), null);
   });
 }

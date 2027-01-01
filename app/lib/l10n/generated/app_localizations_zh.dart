@@ -750,7 +750,7 @@ class L10nZh extends L10n {
   String get discrete => '独立 GPU';
 
   @override
-  String get integrated => '集成 GPU';
+  String get integrated => '核显';
 
   @override
   String get virtualGpu => '虚拟 GPU';

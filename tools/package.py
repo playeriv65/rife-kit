@@ -21,6 +21,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import engine
 import player
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -184,12 +185,30 @@ def kit(system, parts, assets, work):
     # One program to start; what it starts itself is in the folders `tools` and `player`
     program, ours = ENGINE / f'program-{system}', whole / 'tools'
     ours.mkdir(exist_ok=True)
-    for file in program.iterdir():
-        if file.is_file() and file.suffix not in ('.md', '.json') and file.name not in ('LICENSE', 'NOTICE'):
-            shutil.copy(file, ours)
+
+    def release_of(folder):
+        return json.loads((folder / 'files.json').read_text(encoding='utf-8'))['version']
+
+    release = release_of(program)
+    engine.check_version(release)
+
+    def matching(folder):
+        if release_of(folder) != release:
+            raise SystemExit(f'{folder.name} does not match {program.name} {release}')
+        return folder
+
+    shutil.copy(program / ('rife.exe' if system == 'windows-x64' else 'rife'), ours)
+    cuda = ENGINE / f'cuda-{system}'
+    if cuda.exists():
+        matching(cuda)
+        if system == 'windows-x64':
+            # Each engine loads CUDA beside itself: rife.exe in tools, rife.dll in player.
+            shutil.copy(cuda / 'rife-cuda.dll', ours)
+            shutil.copy(cuda / 'rife-cuda.dll', whole / 'player/rife-cuda.dll')
+        else:
+            shutil.copy(cuda / 'librife-cuda.so', ours)
     # By which the app knows whether an engine is newer (app/lib/src/desktop/engine_folder.dart)
-    listed = json.loads((program / 'files.json').read_text(encoding='utf-8'))
-    (ours / 'version').write_text(listed['version'] + '\n', encoding='utf-8', newline='\n')
+    (ours / 'version').write_text(release + '\n', encoding='utf-8', newline='\n')
     (ours / 'models').mkdir()
     shutil.copy(program / 'models' / MODEL, ours / 'models')
     for paper in ('README.md', 'README.zh.md'):
@@ -202,10 +221,12 @@ def kit(system, parts, assets, work):
         # What `rife player.setup` puts into the players of others
         players = whole / 'tools/players'
         players.mkdir()
+        plugin = matching(ENGINE / 'mpv-windows-x64')
+        library = matching(ENGINE / 'library-windows-x64')
         for name in ('rifecpp.dll', 'mpv-lazy/MEMC_RIFE_VK.vpy', 'mpv-lazy/rife.lua'):
-            shutil.copy(ENGINE / 'mpv-windows-x64' / name, players)
+            shutil.copy(plugin / name, players)
         add_runtime(players, assets)
-        player.add(whole, parts / 'mpv-windows-x64', ENGINE / 'library-windows-x64/bin/rife.dll', version())
+        player.add(whole, parts / 'mpv-windows-x64', library / 'bin/rife.dll', version())
         # What RIFE Kit puts into the browsers of others, which takes the model from `tools` (app/lib/src/desktop/desktop_browsers.dart)
         shutil.copytree(parts / 'extension', whole / 'extension', ignore=shutil.ignore_patterns('*.gguf'))
         (whole / 'user').mkdir()  # app/lib/src/desktop/folders.dart: all that is written stays in there

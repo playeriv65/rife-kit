@@ -81,7 +81,7 @@ class DemoComparison extends ChangeNotifier {
   Map<String, Preset?> get levels => {for (final preset in Preset.values) ?_levelOf(preset): preset, ?_byHand: null};
   String? get _byHand {
     final level = _playback.byHand;
-    return _models.current?.levelsFor(_lines)?.all.contains(level) == true ? level : null;
+    return _models.current?.levelsFor(_lines)?.choices.contains(level) == true ? level : null;
   }
 
   /// The level of the player, for the first comparison.
@@ -126,7 +126,8 @@ class DemoComparison extends ChangeNotifier {
       );
       notifyListeners();
       final set = [demo.version, model.id, model.date, _version].join(' ').replaceAll(RegExp(r'[^\w. -]'), '_');
-      final file = 'Tears of Steel, ${wanted.right.name}, ${wanted.level.replaceAll('/', '-')}';
+      // Files made before 0.2.4 already used a hyphen, with the old numbering.
+      final file = 'Tears of Steel, ${wanted.right.name}, level ${wanted.level}';
       final there = await _store.find(set, file);
       final address = there ?? await _compute(wanted, model, set, file, abort);
       if (_abort != abort) return;

@@ -126,7 +126,8 @@ class NewerEngines implements Engines {
   }
 
   ({String version, Uri url, int size, String sha256})? _newest(Json list) {
-    if (list['schema'] != 1) return null; // for later programs
+    // Schema 2 names levels by the number of blocks. Earlier Kits accept only schema 1.
+    if (list['schema'] != 2) return null;
     for (final engine in (list['engines']! as List).cast<Json>()) {
       final version = engine['version']! as String;
       if (!EngineFolder.fits(version, _present)) continue;

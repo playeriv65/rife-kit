@@ -2,8 +2,9 @@
 // With RIFE_REPORTS_ADDRESS, the one that the page was built with, the popup has a button for a report (docs/release.md).
 // Its home page is RIFE Kit as a web page, and the engine and the model are there once, for that page and for those with videos
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { levels } from '../dist/plan.js';
 
 const [to, model] = process.argv.slice(2);
 if (!model) throw new Error('usage: node extension/build.mjs FOLDER MODEL.gguf');
@@ -38,9 +39,16 @@ const html = readFileSync(join(page, 'index.html'), 'utf8').replace(/<link rel="
 writeFileSync(join(to, 'index.html'), html);
 
 // The catalog of the page has the one model that is there
-const sha256 = createHash('sha256').update(readFileSync(model)).digest('hex');
+const bytes = readFileSync(model);
+const sha256 = createHash('sha256').update(bytes).digest('hex');
 const catalog = JSON.parse(readFileSync(join(root, 'engine/source/models/models.json'), 'utf8'));
 const entry = catalog.models.find((m) => m.sha256 === sha256);
 if (!entry) throw new Error(`the catalog of the engine does not know ${model}`);
 cpSync(model, join(to, 'files/model.gguf'));
 writeFileSync(join(to, 'files/models.json'), JSON.stringify({ ...catalog, models: [{ ...entry, url: 'model.gguf' }] }));
+
+// The popup and service worker can check the choice without loading the model. As in SizeLevels.choices, a whole picture follows the video.
+const plan = await WebAssembly.compile(readFileSync(join(to, 'engine/plan.wasm')));
+const sizes = JSON.parse(await levels(plan, bytes));
+const names = sizes.flatMap(({ all, lines, automatic }) => all.map((name) => (name === `${lines}-5` && !automatic.includes(name) ? 'full-5' : name)));
+appendFileSync(join(to, 'files.js'), `files.levels = ${JSON.stringify([...new Set(names)])};\n`);

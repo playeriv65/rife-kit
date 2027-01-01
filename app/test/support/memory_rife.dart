@@ -24,7 +24,7 @@ class PendingRun {
   void done() => _result.complete({'ok': true});
 
   /// The speed test ends. [slowdown]: of the GPU since the times of the contract.
-  /// [leftOut]: levels like `2160 1080/4` that it did not have to time.
+  /// [leftOut]: levels like `2160 1080-5` that it did not have to time.
   /// [p99]: ms of such levels in place of those of the contract.
   void finishTest({
     double cpuMs = 0.8,

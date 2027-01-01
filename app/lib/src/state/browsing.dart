@@ -70,6 +70,7 @@ class Browsing extends ChangeNotifier {
       }),
     ]);
     _preferences.addListener(_tell);
+    _models.addListener(_tell);
     _tell();
     _choosing.addListener(_tellFilms);
     _tellFilms();
@@ -97,7 +98,7 @@ class Browsing extends ChangeNotifier {
   static const _most = 4;
 
   /// What the engine in a page reads of the settings (web/src/kept.ts). Presets that were found for the engine of the films do not hold for that of the pages, which times itself with the first video.
-  static const _shared = ['level', 'language', 'monitor'];
+  static const _shared = ['language', 'monitor'];
 
   /// By host: `false`, no new frames; `true`, the page for computers.
   static const _framesKey = 'web_frames', _desktopKey = 'web_desktop';
@@ -287,14 +288,14 @@ class Browsing extends ChangeNotifier {
   FilmChoice? get _films {
     final model = _models.current?.file;
     if (model == null || _speedTest.wrong != null) return null;
-    final chosen = _preferences['level'];
-    final preset = Preset.of(chosen) ?? Preset.balanced;
+    final level = _models.level;
     return (
       model: model,
-      levels: switch (chosen) {
-        final String level when level.contains('/') => [(lines: 0, level: level)],
-        _ when _speedTest.sizes.isEmpty => [(lines: 0, level: preset.name)],
-        _ => [for (final size in _speedTest.sizes) (lines: size.lines, level: 'max-${size.of(preset)}')],
+      levels: switch (Preset.of(level)) {
+        final preset? when _speedTest.sizes.isNotEmpty => [
+          for (final size in _speedTest.sizes) (lines: size.lines, level: 'max-${size.of(preset)}'),
+        ],
+        _ => [(lines: 0, level: level)],
       },
     );
   }
@@ -307,7 +308,8 @@ class Browsing extends ChangeNotifier {
     unawaited(pages.setFilms(films));
   }
 
-  void _tell() => unawaited(pages.setSettings({for (final name in _shared) name: ?_preferences[name]}));
+  void _tell() =>
+      unawaited(pages.setSettings({'level': _models.level, for (final name in _shared) name: ?_preferences[name]}));
 
   bool _choice(String key, String host, bool otherwise, bool incognito) {
     final site = hostOf('https://$host');
@@ -374,6 +376,7 @@ class Browsing extends ChangeNotifier {
   void dispose() {
     _gone = true;
     _preferences.removeListener(_tell);
+    _models.removeListener(_tell);
     _choosing.removeListener(_tellFilms);
     for (final one in _listening) {
       unawaited(one.cancel());

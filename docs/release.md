@@ -7,6 +7,7 @@ What **you**, the owner, have to do by hand is marked. Everything else is done b
 RIFE Kit has no code of the engine. `engine.json` names a release of [rife.cpp](https://github.com/playeriv65/rife.cpp) and the SHA-256 of every package that is used; `python tools/engine.py get` downloads them into `engine/`, which git does not hold.
 
 - A newer engine: `python tools/engine.py pin <tag>` (`v<version>`), the tests, a commit of `engine.json`. Read its notes first: the actions of `rife` ([cli.md](https://github.com/playeriv65/rife.cpp/blob/main/docs/cli.md)) and the entries of the package for npm are what we build on. The stand-in of the tests, `app/test/support/fake_rife.dart`, follows the actions.
+- Use rife.cpp 0.2.4 or later. On Windows and Linux x64 the program supplies the model. A full `get` includes the matching `cuda-<system>` archive. For a build without CUDA start with an empty `engine/` and name the packages to get, omitting CUDA. The signed update carries its own files and uses the model from the original installation.
 - Installed programs take a newer engine by themselves, see "Updates of the engine".
 - An engine of one's own beside it, for work on both: `python tools/engine.py use ../rife.cpp`. It takes the source, what `cmake --build build` made there for this computer, and `web/package` (`npm run build && npm run package` in its `web`). For the app on Android: `android/program.sh .` there, and `use` with the
   archive that it writes. After a change there: the same command again. `get` brings the released engine back. GitHub always builds with `engine.json`, so nothing else gets into a release.
@@ -29,6 +30,8 @@ After a change of the engine's kernels: the workflow `webkit`, because Safari re
 
 RIFE Kit for Windows and Linux looks once a day in the signed list of rife.cpp, on the site and on GitHub, for an engine with the same first two numbers (`app/lib/src/desktop/newer_engines.dart`), and tries it beside its own while the computer is idle (`app/lib/src/state/engine_updates.dart`): its speed and pictures as a program, then a few new frames where films play, in our mpv and on Windows as the plugin of another player (`app/lib/src/desktop/playback_trial.dart`). How an engine gets into the list, and how **you** make the key:
 [release.md of rife.cpp](https://github.com/playeriv65/rife.cpp/blob/main/docs/release.md#updates-of-rife-kit).
+
+The signed list must use `schema: 2` for levels named by block count. Set this in the engine's `tools/engines.py` **before** listing 0.2.4. Older Kits accept only schema 1 and would otherwise take 0.2.4 because the first two version numbers match. This Kit accepts only schema 2 and keeps updates in `engine2-<version>` so that an older Kit sharing the cache cannot start one.
 
 The public key, 32 bytes in base64, is the variable `RIFE_ENGINE_KEY` of this repository; the builds take it as they take `RIFE_REPORTS_ADDRESS`. A build without it, such as one of your own, looks for nothing and has no switch. The private key is the secret `ENGINES_KEY` of the environment `engines` of rife.cpp, and there is no copy elsewhere. If it is lost: a new pair of keys, and a new RIFE Kit with the new public key; programs that are out know only theirs and stop updating.
 

@@ -205,7 +205,13 @@ void main() {
     final asked = <(String, Map<String, Object>)>[];
     Map<String, Object> player(String id, String state, {bool running = false}) => {
       ...{'id': id, 'name': 'mpv', 'kind': 'mpv', 'state': state, 'running': running, 'version': '0.2.1'},
-      'setup': {'model': 'm', 'level': 'smooth', 'start': 'always', 'key': 'TAB', 'status_key': ''},
+      'setup': {
+        'model': 'rife-4.25-lite-enhanced',
+        'level': id == 'd' ? 'unknown-4' : '720/4',
+        'start': 'always',
+        'key': 'TAB',
+        'status_key': '',
+      },
     };
     old.players = (action, arguments, {required dryRun}) {
       asked.add((action, arguments));
@@ -215,25 +221,32 @@ void main() {
           'a' => [player('a', 'update')],
           'b' => [player('b', 'update', running: true)],
           'c' => [player('c', 'set_up')],
+          'd' => [player('d', 'update')],
           _ => const <Object>[],
         },
       };
     };
     preferences = await Preferences.load(
       MemoryStore({
-        'players': ['a', 'b', 'c'],
+        'players': ['a', 'b', 'c', 'd'],
       }),
     );
     final models = Models(old, preferences, () {});
     final test = SpeedTest(old, preferences, models);
     final players = Players(old, preferences, models, test);
     await players.renew();
-    final (_, arguments) = asked.singleWhere((one) => one.$1 == 'player.setup');
     expect(
       [
-        for (final name in const ['player', 'model', 'level', 'start']) arguments[name],
+        for (final (action, arguments) in asked)
+          if (action == 'player.setup')
+            [
+              for (final name in const ['player', 'model', 'level', 'start']) arguments[name],
+            ],
       ],
-      ['a', 'm', 'smooth', 'always'],
+      [
+        ['a', 'rife-4.25-lite-enhanced', '720-5', 'always'],
+        ['d', 'rife-4.25-lite-enhanced', 'balanced', 'always'],
+      ],
     );
     expect(asked.where((one) => !one.$2.containsKey('folder') && one.$1 == 'player.list'), isEmpty);
     players.dispose();

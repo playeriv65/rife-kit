@@ -49,14 +49,14 @@ Linux 上的 NVIDIA GPU、Windows 上的 Radeon 780M、一加 15。Linux 版使�
 
 ## 编译
 
-需要 Flutter 3.47.7、Python 3.12、Node 24，Linux 上还要 GTK 3 的头文件。
+需要 rife.cpp 0.2.4 或更高版本、Flutter 3.47.7、Python 3.12、Node 24，Linux 上还要 GTK 3 的头文件。
 
 ```
 python tools/engine.py get        # 下载 rife.cpp 的发布包，按 engine.json 里的哈希校验
 cd app && flutter build linux     # 或 windows
 ```
 
-把 `engine/program-<系统>` 里的 `rife` 和 `models` 复制到程序旁边的 `tools` 文件夹。其他系统：[Windows](docs/windows.md)、[Android](docs/android.md)、[macOS](docs/macos.md)、[浏览器](web/README.md)。换成自己编译的引擎：[docs/release.md](docs/release.md#the-engine)。
+把 `engine/program-<系统>` 里的 `rife` 和 `models` 复制到程序旁边的 `tools` 文件夹。要用 CUDA，把同版本 `engine/cuda-<系统>` 里的动态库也复制到 `tools`。Windows 上还要在 `player/rife.dll` 旁放一份。其他系统：[Windows](docs/windows.md)、[Android](docs/android.md)、[macOS](docs/macos.md)、[浏览器](web/README.md)。换成自己编译的引擎：[docs/release.md](docs/release.md#the-engine)。
 
 ## 许可证
 

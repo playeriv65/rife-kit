@@ -65,17 +65,20 @@ export function say(language: Language, name: string, values: Record<string, str
   return texts[name].replace(/\{(\w+)\}/g, (_, key: string) => `${values[key]}`);
 }
 
-// `balanced`, or a level by name: `720/4`
+// `balanced`, or a level by name: `720-5`, `full-5`
 export function nameOf(language: Language, level: string): string {
   if (level in PRESETS) return say(language, PRESETS[level]);
-  const [lines, block] = level.split('/');
-  const blocks = say(language, block === '4' ? 'fiveBlocks' : 'fourBlocks'); // counted from 0
-  return lines === 'all' ? say(language, 'levelAll', { blocks }) : say(language, 'levelLines', { lines, blocks });
+  const [lines, count] = level.split('-');
+  const blocks = say(language, count === '5' ? 'fiveBlocks' : 'fourBlocks');
+  return lines === 'full' ? say(language, 'levelAll', { blocks }) : say(language, 'levelLines', { lines, blocks });
 }
 
 // `By hand · 720 lines, 5 blocks`; undefined for a preset
-export const manual = (language: Language, level: string): string | undefined =>
-  level in PRESETS ? undefined : `${say(language, 'byHand')} · ${nameOf(language, level)}`;
+export function manual(language: Language, level: string, lines?: number): string | undefined {
+  if (level in PRESETS) return undefined;
+  const shown = lines && level === 'full-5' ? `${lines}-5` : level;
+  return `${say(language, 'byHand')} · ${nameOf(language, shown)}`;
+}
 
 // undefined: nothing is known yet
 export function now(status: Status, { paused, ended }: Pick<HTMLVideoElement, 'paused' | 'ended'>, chosen: string): Now | undefined {

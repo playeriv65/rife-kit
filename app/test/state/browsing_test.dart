@@ -189,9 +189,39 @@ void main() {
         for (final size in speedTest.sizes) (lines: size.lines, level: 'max-${size.of(Preset.smooth)}'),
       ]);
       expect(pages.films!.levels, hasLength(greaterThan(1)));
-      preferences['level'] = '720/4';
+      preferences['level'] = '720-5';
       await pumpEventQueue();
-      expect(pages.films!.levels, [(lines: 0, level: '720/4')]);
+      expect(pages.films!.levels, [(lines: 0, level: '720-5')]);
+    });
+
+    test('an unknown level takes the preset of this phone', () async {
+      await start({'level': '999/3'});
+      expect(preferences['level'], 'balanced');
+      expect(pages.settings!['level'], 'balanced');
+      expect(pages.films!.levels, [(lines: 0, level: 'balanced')]);
+      preferences['level'] = '999-4';
+      await pumpEventQueue();
+      expect(pages.settings!['level'], 'balanced');
+      expect(pages.films!.levels, [(lines: 0, level: 'balanced')]);
+    });
+
+    test('the old full picture choice follows the film and the web page', () async {
+      await start({'level': 'all/4'});
+      expect(pages.settings!['level'], 'full-5');
+      expect(pages.films!.levels, [(lines: 0, level: 'full-5')]);
+    });
+
+    test('a page never gets a saved preset absent from this network', () async {
+      await start({'level': 'balanced'});
+      speedTest.run();
+      await pumpEventQueue();
+      rife.speedTests.single.finishTest();
+      await pumpEventQueue();
+      final hd = speedTest.measured.first;
+      ((hd['presets']! as List).first as Map)['balanced'] = '999-4';
+      preferences['level'] = 'balanced';
+      await pumpEventQueue();
+      expect(pages.films!.levels.first, (lines: 1080, level: 'max-720-4'));
     });
 
     test('nothing where the GPU computes wrong pictures', () async {
@@ -223,9 +253,9 @@ void main() {
     final hd = pages.films!.levels.firstWhere((size) => size.lines == 1080);
     expect(hd.level, 'max-${speedTest.speedsFor(1080)!.of(Preset.smooth)}');
 
-    preferences['level'] = '720/4';
+    preferences['level'] = '720-5';
     await pumpEventQueue();
-    expect(pages.films!.levels, [(lines: 0, level: '720/4')]);
+    expect(pages.films!.levels, [(lines: 0, level: '720-5')]);
   });
 
   test('a GPU that computes wrong pictures gets no films of pages', () async {

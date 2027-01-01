@@ -12,7 +12,7 @@ const _network = {
   'level': {
     'type': 'string',
     'default': 'quality',
-    'examples': ['smooth', 'balanced', 'quality', '720/4', 'all/4'],
+    'examples': ['smooth', 'balanced', 'quality', '720-5', 'full-5'],
     'description': 'speed or quality',
   },
   'device': _device,
@@ -159,25 +159,25 @@ final lists = {
 final _levels = [
   {
     'lines': 1080,
-    'all': ['360/3', '480/3', '720/3', '720/4', 'all/4'],
-    'automatic': ['360/3', '480/3', '720/3', '720/4'],
-    'smooth': '360/3',
-    'balanced': '720/3',
-    'quality': '720/4',
+    'all': ['360-4', '480-4', '720-4', '720-5', '1080-5'],
+    'automatic': ['360-4', '480-4', '720-4', '720-5'],
+    'smooth': '360-4',
+    'balanced': '720-4',
+    'quality': '720-5',
   },
   for (final lines in [1440, 2160])
     {
       'lines': lines,
-      'all': ['480/3', '720/3', '1080/3', '1080/4', 'all/4'],
-      'automatic': ['480/3', '720/3', '1080/3', '1080/4'],
-      'smooth': '480/3',
-      'balanced': '720/3',
-      'quality': '1080/4',
+      'all': ['480-4', '720-4', '1080-4', '1080-5', '$lines-5'],
+      'automatic': ['480-4', '720-4', '1080-4', '1080-5'],
+      'smooth': '480-4',
+      'balanced': '720-4',
+      'quality': '1080-5',
     },
 ];
 
-/// What `device.presets` finds: times like those of a Radeon 780M, at 1440p and 4K in the order of the search. [slowdown]: of the GPU; 2 and more make 720/3 the
-/// quality of 1080p. onProcessor: it computed in place of a GPU. brief: with `extent=brief`. leftOut: levels like `2160 1080/4` that were not timed. p99: ms of such levels.
+/// What `device.presets` finds: times like those of a Radeon 780M, at 1440p and 4K in the order of the search. [slowdown]: of the GPU; 2 and more make 720-4 the
+/// quality of 1080p. onProcessor: it computed in place of a GPU. brief: with `extent=brief`. leftOut: levels like `2160 1080-5` that were not timed. p99: ms of such levels.
 Map<String, Object> presets({
   double cpuMs = 0.8,
   bool settled = true,
@@ -204,10 +204,10 @@ Map<String, Object> presets({
     if (!onProcessor)
       'rates': {'read_gb_s': 86.0 / slowdown, 'fp16_tflops': 4.79 / slowdown, 'megahertz': 2252 / slowdown},
     'sizes': [
-      size(1080, {'360/3': 2.6, '480/3': 3.1, '720/3': 5.2, '720/4': 9.5}),
+      size(1080, {'360-4': 2.6, '480-4': 3.1, '720-4': 5.2, '720-5': 9.5}),
       if (!brief) ...[
-        size(1440, {'1080/4': 18.7, '720/3': 6.6, '1080/3': 10.5, '480/3': 4.4}),
-        size(2160, {'1080/4': 24.5, '720/3': 7.9, '1080/3': 14.5, '480/3': 6.7}),
+        size(1440, {'1080-5': 18.7, '720-4': 6.6, '1080-4': 10.5, '480-4': 4.4}),
+        size(2160, {'1080-5': 24.5, '720-4': 7.9, '1080-4': 14.5, '480-4': 6.7}),
       ],
     ],
   };
@@ -217,7 +217,7 @@ Map<String, Object> presets({
 Map<String, Object> presetsBy(Map<String, Object?> size) {
   final items = [...(size['items']! as List).cast<Map<String, Object?>>()]
     ..sort((a, b) => (a['gpu_p99_ms']! as num).compareTo(b['gpu_p99_ms']! as num));
-  final first = size['lines'] == 1080 ? '360/3' : '480/3';
+  final first = size['lines'] == 1080 ? '360-4' : '480-4';
   final fastest = items.any((item) => item['level'] == first) ? items.first['level']! : first;
   return {
     'lines': size['lines']!,
@@ -241,9 +241,9 @@ Map<String, Object> presetsBy(Map<String, Object?> size) {
 
 /// All kernels of the presets, as the progress of `device.presets` says it.
 const compiled = {
-  '360/3': [34, 34],
-  '720/3': [35, 35],
-  '720/4': [39, 39],
+  '360-4': [34, 34],
+  '720-4': [35, 35],
+  '720-5': [39, 39],
 };
 
 /// The `sizes` of that progress have this one when the first [count] presets of 1080p are known.

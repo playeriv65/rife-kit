@@ -204,14 +204,11 @@ class Playback extends ChangeNotifier {
   set boost(bool on) => _preferences['boost'] = on;
 
   /// What the user chose: a [Preset], or a level by name, [byHand].
-  Preset? get preset => byHand == null ? Preset.of(_preferences['level']) ?? Preset.balanced : null;
+  Preset? get preset => Preset.of(models.level);
   set preset(Preset? preset) => _choose(preset!.name);
 
   /// Such a level stays, however slow it is; null: one of the presets.
-  String? get byHand => switch (_preferences['level']) {
-    final String level when level.contains('/') => level,
-    _ => null,
-  };
+  String? get byHand => preset == null ? models.level : null;
   set byHand(String? level) => _choose(level!);
 
   void _choose(String level) {
@@ -233,6 +230,14 @@ class Playback extends ChangeNotifier {
   /// What the network has for this size; null before it is known.
   SizeLevels? get levels => _status.width == 0 ? null : models.current?.levelsFor(_lines);
 
+  /// The full picture is named by the lines of the film, even between the sizes of the speed test.
+  String shownLevel(String level) => level == 'full-5' ? '$_lines-5' : level;
+
+  /// A 720p film has only one entry for 720-5 and full-5.
+  Map<String, String> get choices => {
+    for (final level in levels?.choices ?? const <String>[]) shownLevel(level): level,
+  };
+
   /// What the speed test found for this size.
   SizeSpeeds? get speeds => _status.width == 0 ? null : speedTest.speedsFor(_lines);
 
@@ -241,7 +246,7 @@ class Playback extends ChangeNotifier {
 
   /// Whether the GPU is fast enough for a level; null where the speed test did not need to know.
   bool? keepsUp(String level) {
-    final (all, speeds) = (levels?.all, this.speeds);
+    final (all, speeds) = (levels?.choices, this.speeds);
     if (all == null || speeds == null) return null;
     final at = all.indexOf(level);
     for (final MapEntry(key: other, value: speed) in speeds.levels.entries) {
@@ -272,7 +277,7 @@ class Playback extends ChangeNotifier {
 
   /// Whether the preset for speed helps against [shortfall]: it is a faster level than the one that was chosen by hand.
   bool get smoothHelps {
-    final (all, level, fastest) = (levels?.all ?? const <String>[], byHand, levelOf(Preset.smooth));
+    final (all, level, fastest) = (levels?.choices ?? const <String>[], byHand, levelOf(Preset.smooth));
     return _shortfall != Shortfall.late &&
         level != null &&
         fastest != null &&

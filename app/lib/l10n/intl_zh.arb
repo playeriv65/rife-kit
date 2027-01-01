@@ -220,7 +220,7 @@
   "shared": "，与内存共用",
   "driver": "驱动",
   "discrete": "独立 GPU",
-  "integrated": "集成 GPU",
+  "integrated": "核显",
   "virtualGpu": "虚拟 GPU",
   "cpuKind": "处理器，没有 GPU",
   "whatIsUsed": "引擎使用的功能",

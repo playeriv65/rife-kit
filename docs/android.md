@@ -71,7 +71,7 @@ Seen on a OnePlus 15 (Android 16, screen with HDR10, HLG, HDR10+ and Dolby Visio
 - `dumpsys SurfaceFlinger`: the film's layer is `BT2020_PQ` with `hdr metadata types=3` (mastering display and light level), format RGBA_1010102, composed by the display itself (`DEVICE`). While it is there the panel goes from 21 to 103 nits for SDR white
   of the film, and the system dims the controls of the app by the same factor (`dimmingRatio` 0.2), so they stay as bright as before. A film in SDR has `V0_SRGB` and no dimming.
 - Values, of 1023: patches of 32 greys and 16 colours at most 0.5 off, 0.9 in frames that the network passes on, and 1.7 in new ones: the filter of the output (`coefficients.slang`) computes in fp16, which moves 6% of the codes of 10 bits to the next one, and none of 8 bits; a ramp through all codes keeps every code. Frames of a film that the network only passes on are 0.3 off in the mean, P99 1.3.
-- 24 to 60 frames per second at 1080p, 720 lines, block 4, 3671 pictures in 61 s: 16.7 ms apart in the mean, P90, P95 and P99 16.6, max 33. The 20 longer ones are none of the network's: the screen runs at 60.2 Hz, so one refresh in 4.4 s
+- 24 to 60 frames per second at 1080p, 720 lines, 5 blocks, 3671 pictures in 61 s: 16.7 ms apart in the mean, P90, P95 and P99 16.6, max 33. The 20 longer ones are none of the network's: the screen runs at 60.2 Hz, so one refresh in 4.4 s
   has no new picture, and the test film has a cut in its time stamps every 10 s. The same film mapped to SDR: 19 and 20.
 - Power of the whole phone at that level, a dark film: 1.9 W in HDR and 2.1 W mapped to SDR, 5 passes each. Two more passes in HDR took 3.0 W from beginning to end, without late frames.
   That was the GPU at 1200 MHz in spite of its limit (see [The clock](https://github.com/playeriv65/rife.cpp/blob/main/docs/android.md#the-clock)), not HDR. Without new frames: 0.7 W in HDR, 0.8 to 0.9 W mapped to SDR, one pass each for a dark and a bright film.
@@ -155,23 +155,23 @@ which there are 41.7; W of the whole phone on its battery, by the current that i
 
 | film, level | | mean | P90 | P95 | P99 | max | late | GPU busy | W |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1080p, 720/4, to 60, two rows each | GPU alone | 23.1 | 25.8 | 26.4 | 28.5 | 47.8 | 4 of 2401 | 52% | 2.55 |
+| 1080p, 720-5, to 60, two rows each | GPU alone | 23.1 | 25.8 | 26.4 | 28.5 | 47.8 | 4 of 2401 | 52% | 2.55 |
 | | GPU and DSP | **14.4** | 16.4 | 16.9 | 20.4 | 27.7 | 0 of 2400 | 35% | 2.34 |
-| 4K, 1080/3, to 60 | GPU alone | 27.1 | 31.3 | 32.4 | 36.6 | 46.3 | 5 of 1202 | 63% | 3.23 |
+| 4K, 1080-4, to 60 | GPU alone | 27.1 | 31.3 | 32.4 | 36.6 | 46.3 | 5 of 1202 | 63% | 3.23 |
 | | GPU and DSP | **20.6** | 23.4 | 24.1 | 26.4 | 34.1 | 0 of 1200 | 50% | 2.91 |
-| 1080p, 720/3, to 120 | GPU alone | 24.9 | 26.4 | 27.1 | 29.3 | 45.3 | 5 of 1201 | 53% | 2.80 |
+| 1080p, 720-4, to 120 | GPU alone | 24.9 | 26.4 | 27.1 | 29.3 | 45.3 | 5 of 1201 | 53% | 2.80 |
 | | GPU and DSP | **19.8** | 20.9 | 21.4 | 25.6 | 27.6 | 0 of 1202 | 40% | 2.85 |
-| 4K, 1080/3, to 120 | GPU alone | 31.3 | 32.8 | 34.6 | 38.7 | 65.4 | 8 of 1202 | 69% | 3.85 |
+| 4K, 1080-4, to 120 | GPU alone | 31.3 | 32.8 | 34.6 | 38.7 | 65.4 | 8 of 1202 | 69% | 3.85 |
 | | GPU and DSP | **27.8** | 30.3 | 30.9 | 34.0 | 41.5 | 0 of 1200 | 61% | 3.65 |
 
 - On the screen both look alike at 60: 1% of the distances between two pictures are longer than one refresh with the DSP and without it, as the filter keeps some frames ahead. 120 needed a changed build: the app asks the screen for 60 Hz
   and offers no 120 on phones, and the screen went on at 60 Hz.
-- The DSP computes the levels that the presets take. A level named by hand beside them, such as all lines of a 1080p film (`all/4`), runs on the GPU alone: 30 ms, P99 38, 8 of 1201 late.
+- The DSP computes the levels that the presets take. A level named by hand beside them, such as all lines of a 1080p film (`full-5`), runs on the GPU alone: 30 ms, P99 38, 8 of 1201 late.
 - The process on the DSP was ended in the middle of a film: 0.7 s without new frames when the kernels for the GPU alone were cached, 5.7 s when they were not. The film played on, and the next one used the DSP again.
 
 ### What the app adds to the engine
 
-One film (1080p, 24 frames per second, sound at volume 0), the same 120 s of it, 720/4 on GPU and DSP to 60 per second, fixed brightness, clock at 726 MHz or below, no charger, 2026-12-29. Two rows each, in turns, 0.01 to 0.07 W apart. W of the whole phone,
+One film (1080p, 24 frames per second, sound at volume 0), the same 120 s of it, 720-5 on GPU and DSP to 60 per second, fixed brightness, clock at 726 MHz or below, no charger, 2026-12-29. Two rows each, in turns, 0.01 to 0.07 W apart. W of the whole phone,
 from the battery's current, scaled to its charge counter. ms per source frame, of 41.7; no frame was late:
 
 | | without new frames | with | difference | ms: mean, P95, P99, max | GPU alone: difference |
@@ -190,4 +190,4 @@ So the player takes 0.46 W more for new frames than the engine alone:
 The browser takes 0.14 W more than the player: the page's own video goes on unseen, so two decoders run, with 0.25 s more of CPU time per second.
 The screen ran at 90 Hz in these rows; at 60 Hz the player took the same in 20 s each (0.76 and 2.21 W).
 
-These rows are from before mpv drew less: it draws a film with its own pixels, or as large as on a screen of 1920 x 1080 if it is smaller, and the display scales that to the 1272 lines of the screen (`FilmSurface.kt`), in the player and in the browser: 1.96 W with new frames, 0.17 less, no late frame (1080p, 720/4, 30 s each, A B A B, the same day). A 4K film is still drawn with all lines of the screen.
+These rows are from before mpv drew less: it draws a film with its own pixels, or as large as on a screen of 1920 x 1080 if it is smaller, and the display scales that to the 1272 lines of the screen (`FilmSurface.kt`), in the player and in the browser: 1.96 W with new frames, 0.17 less, no late frame (1080p, 720-5, 30 s each, A B A B, the same day). A 4K film is still drawn with all lines of the screen.

@@ -608,7 +608,7 @@ const all = {
     const app = await App.open(chrome, `${here}/film`, { film: true });
     const open = await app.next('open');
     await app.shows(open);
-    const filter = { state: 'working', 'source-fps': '24.000', fps: '60.000', level: '720/3', 'frame-mean-ms': '4.20', 'left-out': '0' };
+    const filter = { state: 'working', 'source-fps': '24.000', fps: '60.000', level: '720-4', 'frame-mean-ms': '4.20', 'left-out': '0' };
     const say = () => app.say('film', { n: open.n, state: 'measured', filter });
     const box = "document.querySelector('rife-frames')?.matches(':popover-open') ? document.querySelector('rife-frames').getBoundingClientRect().left : null";
     say();

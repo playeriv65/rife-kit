@@ -93,7 +93,7 @@ void main() {
     bench.window.dragged.add(Drag.move);
     List.filled(20, 'late').forEach(bench.happens);
     bench.window.dragged.add(Drag.none);
-    expect(bench.player.limits.toSet(), {'max-480/3'});
+    expect(bench.player.limits.toSet(), {'max-480-4'});
   });
 
   bench('the full screen of the system is that of the film', (bench) {
