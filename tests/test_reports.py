@@ -45,9 +45,9 @@ def send(reports):
     server = reports.server(0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    def send(body, sender='1.2.3.4', headers=None, method='POST', path='/report'):
+    def send(body, headers=None, method='POST', path='/report'):
         connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=10)
-        connection.request(method, path, body, {'X-Forwarded-For': sender, **(headers or {})})
+        connection.request(method, path, body, headers or {})
         answer = connection.getresponse()
         return answer.status, json.loads(answer.read() or '{}') if answer.status < 500 and method == 'POST' else {}
 
@@ -124,32 +124,10 @@ def test_other_requests(send):
         assert b' 400 ' in s.recv(100)
 
 
-def test_one_sender_cannot_fill_it(reports, send):
-    assert [send(packed(REPORT))[0] for _ in range(reports.PER_HOUR + 1)] == [200] * reports.PER_HOUR + [429]
-    assert send(packed(REPORT), sender='1.2.3.4, 5.6.7.8')[0] == 200  # the last one is the true one
-    assert send(packed(REPORT), sender='5.6.7.8, 1.2.3.4')[0] == 429
-
-
-def test_limits(reports):
-    now = [0.0]
-    limits = reports.Limits(lambda: now[0], per_day=15)
-    for i in range(reports.PER_HOUR):
-        limits.take(f'2001:db8:1:2:{i}::1')
-    with pytest.raises(reports.Refused):
-        limits.take('2001:db8:1:2:ffff::1')
-    now[0] = 3601
-    for _ in range(5):
-        limits.take('2001:db8:1:2:3::1')
-    with pytest.raises(reports.Refused):
-        limits.take('9.9.9.9')
-    assert len(limits.of) == 1
-    now[0] = 86401
-    limits.take('9.9.9.9')
-
-
-def test_no_more_than_there_is_room_for(reports, send, monkeypatch):
-    monkeypatch.setattr(reports, 'ROOM', 10)
-    assert [send(packed(REPORT))[0] for _ in range(2)] == [200, 503]
+def test_as_many_as_people_send(reports, send):
+    assert {send(packed(REPORT))[0] for _ in range(600)} == {200}
+    assert {send(packed(SPEED), path='/report?speed')[0] for _ in range(100)} == {200}
+    assert (len(reports.files()), len(reports.files(reports.SPEEDS))) == (600, 100)
 
 
 def test_old_ones_go_by_themselves(reports, send):
@@ -159,6 +137,7 @@ def test_old_ones_go_by_themselves(reports, send):
     os.utime(old, (then, then))
     (reports.FOLDER / 'notes.txt').write_text('ours')
     send(packed(REPORT))
+    reports.tidy()
     assert len(reports.files()) == 1 and not old.exists() and (reports.FOLDER / 'notes.txt').exists()
 
 
@@ -249,12 +228,6 @@ def test_a_speed_has_nothing_else(reports, send, more):
 def test_a_speed_is_small(send):
     assert send(None, headers={'Content-Length': str((16 << 10) + 1)}, path='/report?speed')[0] == 413
     assert send(packed({**SPEED, 'system': 'x' * (128 << 10)}), path='/report?speed')[0] == 413
-
-
-def test_speeds_leave_room_for_reports(reports, send):
-    while send(packed(SPEED), path='/report?speed')[0] == 200:
-        pass
-    assert send(packed(REPORT))[0] == 200
 
 
 def test_old_speeds_go_too(reports, send):

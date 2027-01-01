@@ -14,7 +14,6 @@ import argparse
 import datetime
 import gzip
 import http.server
-import ipaddress
 import json
 import os
 import pathlib
@@ -30,16 +29,12 @@ FOLDER = pathlib.Path(os.environ.get('RIFE_REPORTS', '/var/lib/rife-reports'))
 SPEEDS = FOLDER / 'speeds'
 DAYS = 180
 PACKED, PLAIN = 512 << 10, 3 << 20  # bytes of a report
-PER_HOUR, PER_DAY = 10, 500  # reports from one address, and from all
-ROOM = 1 << 30  # bytes of all reports
 AT_ONCE = 2  # reports that are unpacked, which takes memory
 # Of a speed: it has these, nothing else, and comes to /report?speed
 TEXTS = {'kind', 'platform', 'system', 'program', 'engine', 'model', 'device', 'driver'}
 SPEED = TEXTS | {'format', 'features', 'sizes', 'rates', 'settled', 'busy', 'extent', 'before'}
 BEFORE = {'engine', 'driver', 'sizes'}  # of the engine and driver before these
 SPEED_PACKED, SPEED_PLAIN = 16 << 10, 128 << 10
-SPEEDS_PER_HOUR, SPEEDS_PER_DAY = 30, 5000
-SPEED_ROOM = 100 << 20
 LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'  # none that look alike
 NUMBER = re.compile(f'[{LETTERS}]{{6}}')
 
@@ -75,33 +70,6 @@ def unpacked(body, speed=False):
     return report
 
 
-class Limits:
-    """Counts in memory only; an address is forgotten after an hour."""
-
-    def __init__(self, clock=time.monotonic, per_hour=PER_HOUR, per_day=PER_DAY):
-        self.per_hour, self.per_day = per_hour, per_day
-        self.clock, self.lock = clock, threading.Lock()
-        self.hour, self.of = clock(), {}
-        self.day, self.all = clock(), 0
-
-    def take(self, address):
-        try:
-            # A household with IPv6 has 2^64 addresses
-            address = ipaddress.ip_network((address, 64 if ':' in address else 32), strict=False)
-        except ValueError:
-            address = None
-        with self.lock:
-            now = self.clock()
-            if now - self.hour >= 3600:
-                self.hour, self.of = now, {}
-            if now - self.day >= 86400:
-                self.day, self.all = now, 0
-            if self.of.get(address, 0) >= self.per_hour or self.all >= self.per_day:
-                raise Refused(429)
-            self.of[address] = self.of.get(address, 0) + 1
-            self.all += 1
-
-
 def files(folder=FOLDER):
     return sorted(
         (f for f in folder.glob('*.json.gz') if NUMBER.fullmatch(f.name[:-8])), key=lambda f: f.stat().st_mtime
@@ -115,11 +83,8 @@ def tidy():
             file.unlink(missing_ok=True)
 
 
-def keep(report, folder, room):
+def keep(report, folder):
     """Writes it and returns its number."""
-    tidy()
-    if sum(f.stat().st_size for f in files(folder)) > room:
-        raise Refused(503)
     packed = gzip.compress(json.dumps(report, ensure_ascii=False).encode('utf-8', 'replace'))
     while True:
         number = ''.join(secrets.choice(LETTERS) for _ in range(6))
@@ -139,11 +104,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         speed = self.path == '/report?speed'
         try:
             body = self.body(SPEED_PACKED if speed else PACKED)
-            # The web server in front writes the last address itself; those before it are what the sender claims
-            limits = self.server.speed_limits if speed else self.server.limits
-            limits.take(self.headers.get('X-Forwarded-For', '').rsplit(',')[-1].strip())
             with self.server.places:
-                number = keep(unpacked(body, speed), *((SPEEDS, SPEED_ROOM) if speed else (FOLDER, ROOM)))
+                number = keep(unpacked(body, speed), SPEEDS if speed else FOLDER)
             self.answer(200, {'number': number})
         except Refused as e:
             self.answer(e.status, {})
@@ -191,7 +153,6 @@ def server(port):
         it.socket.close()
         it.socket = socket.socket(fileno=3)
     it.daemon_threads = True
-    it.limits, it.speed_limits = Limits(), Limits(per_hour=SPEEDS_PER_HOUR, per_day=SPEEDS_PER_DAY)
     it.places = threading.Semaphore(AT_ONCE)
 
     def daily():

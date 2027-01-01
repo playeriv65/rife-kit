@@ -90,4 +90,4 @@ A new `reports.py`: copy it again, `sudo systemctl restart rife-reports`, **befo
 | `reports table` | a line for every GPU with its driver: milliseconds per new frame at every level, 1080p and 4K, and whether the picture is right |
 | `reports delete K7Q2MX` | when somebody asks for it |
 
-It takes 10 reports per hour from an address, 500 per day and 1 GB in all, 512 KB each, and deletes what is older than 180 days: the numbers are at the top of the file.
+It takes any number of reports, 512 KB each, and deletes what is older than 180 days: the numbers are at the top of the file.
