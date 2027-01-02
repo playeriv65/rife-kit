@@ -4,7 +4,7 @@
 
 ## What changed
 
-The first release of RIFE Kit: video frame interpolation with [RIFE](https://github.com/hzwer/Practical-RIFE) while a film plays or into a new file, on GPUs with a current driver.
+A test version, the first that can be downloaded: video frame interpolation with [RIFE](https://github.com/hzwer/Practical-RIFE) while a film plays or into a new file, on GPUs with a current driver.
 
 ## Good to know
 
@@ -15,7 +15,7 @@ The model comes along. More and newer ones: the page "Settings" of RIFE Kit, or 
 
 RIFE Kit brings a short demo, an excerpt of Tears of Steel, (CC) Blender Foundation | mango.blender.org, CC BY 3.0.
 
-**Tested** on NVIDIA under Linux and on a Radeon 780M under Windows.
+**Tested:** earlier builds on NVIDIA under Linux and on a Radeon 780M under Windows, with PotPlayer and mpv-lazy. This build, with rife.cpp 0.2.4, has only passed the automatic tests so far. Setting up a player keeps copies of its files, and one button takes everything back.
 [Tell us](https://github.com/playeriv65/rife-kit/issues/new/choose) if a picture is wrong or a driver stops; `rife device.benchmark` checks both.
 
 **Known limits**
@@ -30,7 +30,7 @@ RIFE Kit brings a short demo, an excerpt of Tears of Steel, (CC) Blender Foundat
 
 ## 变化
 
-RIFE Kit 的第一个版本：用 [RIFE](https://github.com/hzwer/Practical-RIFE) 边播放边补帧，也能处理成新文件，显卡驱动更新到较新的版本即可。
+第一个可以下载的测试版：用 [RIFE](https://github.com/hzwer/Practical-RIFE) 边播放边补帧，也能处理成新文件，显卡驱动更新到较新的版本即可。
 
 ## 说明
 
@@ -40,7 +40,7 @@ RIFE Kit 的第一个版本：用 [RIFE](https://github.com/hzwer/Practical-RIFE
 
 RIFE Kit 带一小段演示，选自 Tears of Steel，(CC) Blender Foundation | mango.blender.org，CC BY 3.0。
 
-**测试过：** Linux 上的 NVIDIA，Windows 上的 Radeon 780M。画面不对或驱动停止响应请[告诉我们](https://github.com/playeriv65/rife-kit/issues/new/choose)，`rife device.benchmark` 会检查这两点。
+**测试过：** 更早的构建在 Linux 上的 NVIDIA、Windows 上的 Radeon 780M 试过，包括 PotPlayer 和 mpv-lazy。这个构建换成了 rife.cpp 0.2.4，目前只通过了自动测试。接入播放器前会备份原文件，可以一键还原。画面不对或驱动停止响应请[告诉我们](https://github.com/playeriv65/rife-kit/issues/new/choose)，`rife device.benchmark` 会检查这两点。
 
 **已知限制**
 - Windows 的文件还没有签名，第一次打开时 SmartScreen 可能会提醒。
