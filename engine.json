@@ -1,35 +1,43 @@
 {
-  "tag": "engine-20261230",
-  "version": "0.2.2",
-  "release": "https://github.com/playeriv65/rife.cpp/releases/tag/engine-20261230",
+  "tag": "v0.2.4",
+  "version": "0.2.4",
+  "release": "https://github.com/playeriv65/rife.cpp/releases/tag/v0.2.4",
   "packages": {
     "program-windows-x64": {
-      "file": "rife.cpp-0.2.2-program-windows-x64.zip",
-      "sha256": "55d5207f303b5935e65ba9e40c1141b0c84c85bc010a8be20ca4b9931dfc6c8b"
+      "file": "rife.cpp-0.2.4-program-windows-x64.zip",
+      "sha256": "69e931c366bb6d19e1422e45ee73b07302dbcefb613242426750d5b8ba8a9061"
+    },
+    "cuda-windows-x64": {
+      "file": "rife.cpp-0.2.4-cuda-windows-x64.zip",
+      "sha256": "2ae69311385bf5281e69cefc3a3be9ce61a327b77eaa126367d9b39e60f3a1dd"
     },
     "library-windows-x64": {
-      "file": "rife.cpp-0.2.2-library-windows-x64.zip",
-      "sha256": "1369363e6ef80daa14a5180b3ab2b70f76479bceed35dd7fe55779525f34d3d9"
+      "file": "rife.cpp-0.2.4-library-windows-x64.zip",
+      "sha256": "9e06e2fb3832ba748ba5a6444a3e8535647c1885da8cebc90c98b18b5629351c"
     },
     "mpv-windows-x64": {
-      "file": "rife.cpp-0.2.2-mpv-windows-x64.zip",
-      "sha256": "2a48beba292b99247fce9f4b149809b6019195255e2fcaa6c7a0d544c865ad25"
+      "file": "rife.cpp-0.2.4-mpv-windows-x64.zip",
+      "sha256": "92ba32e5b9189a3b5817fae2d694801666a9d6b357d6940eecd44300768ef465"
     },
     "program-linux-x64": {
-      "file": "rife.cpp-0.2.2-program-linux-x64.tar.gz",
-      "sha256": "1516ac45d45a80bfd3a1287a0cdeaf932e62acc1d9c1285dabdcf26b2cfbb2aa"
+      "file": "rife.cpp-0.2.4-program-linux-x64.tar.gz",
+      "sha256": "4de18a02850e40bb0bbd410dc9dcd3c8edab5bc99a7de6b1dadfb7f25af14838"
+    },
+    "cuda-linux-x64": {
+      "file": "rife.cpp-0.2.4-cuda-linux-x64.tar.gz",
+      "sha256": "2a38d41ef98c2cd3462d54551c36d4dbf19f92ab95010de789550c05687914b6"
     },
     "program-android-arm64": {
-      "file": "rife.cpp-0.2.2-program-android-arm64.tar.gz",
-      "sha256": "9bf19d657ac83bc2577f51459e491727cf566613e59f88349a34aa4599fb6d65"
+      "file": "rife.cpp-0.2.4-program-android-arm64.tar.gz",
+      "sha256": "42907b03f6c7354b82300718dc8c8e4ea01c2667ea83c3bd806b588f7f5fd57a"
     },
     "npm": {
-      "file": "rife.cpp-0.2.2-npm.tgz",
-      "sha256": "5650a78f8f317675a01b93e6b150fa68bcdb28c56a6701cf1f8d0b5ada3e1dde"
+      "file": "rife.cpp-0.2.4-npm.tgz",
+      "sha256": "883eccf203fcb0e63c2de535e4ab48859f3ead637fa431d64ae6ed4b0b577792"
     },
     "source": {
-      "file": "rife.cpp-0.2.2-source.tar.gz",
-      "sha256": "d7e31782b744a458bb74750d9a563e332e09ee327c64d295c4b174e229f021f0"
+      "file": "rife.cpp-0.2.4-source.tar.gz",
+      "sha256": "3005edd5a54c119f67953e3e73f104f76765de90e24ac8f01e9dde93595055e8"
     }
   }
 }
