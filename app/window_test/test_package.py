@@ -216,8 +216,10 @@ def test_the_installer_asks_and_the_program_does_not_again(request, tmp_path, sh
         # While it copies there is only the button to cancel, and Enter would press that
         if pages[-1:] == [texts] or not any(t.startswith(('下一步', '安装(', '完成')) for t in texts):
             return False
-        pages.append(texts)
         time.sleep(0.5)  # until it is drawn
+        if tuple(text for _, text, _ in desktop.parts(wizards[0])) != texts:  # a page that goes on by itself, to the copying
+            return False
+        pages.append(texts)
         shot(f'setup_{len(pages)}')
         if '帮助改进 RIFE Kit' in texts:
             (box,) = (place for name, _, place in seen if name == 'TNewCheckListBox')
