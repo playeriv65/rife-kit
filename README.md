@@ -12,7 +12,7 @@ RIFE Kit runs on the inference engine [rife.cpp](https://github.com/playeriv65/r
 
 ## Download
 
-There is no release yet. [In the browser](https://rifecpp.playeriv65.com/kit/) it runs without installation, in Chrome and others with WebGPU.
+[Test version 0.1.0](https://github.com/playeriv65/rife-kit/releases) for Windows and Linux. [In the browser](https://rifecpp.playeriv65.com/kit/) it runs without installation, in Chrome and others with WebGPU.
 
 ## See what the engine can do
 

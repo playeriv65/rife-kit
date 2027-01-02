@@ -12,7 +12,7 @@ RIFE Kit 使用推理引擎 [rife.cpp](https://github.com/playeriv65/rife.cpp)�
 
 ## 下载
 
-安装包尚未发布。可以先使用[网页版](https://rifecpp.playeriv65.com/kit/)，需要 Chrome 等支持 WebGPU 的浏览器。
+[测试版 0.1.0](https://github.com/playeriv65/rife-kit/releases)支持 Windows 和 Linux。也可以直接使用[网页版](https://rifecpp.playeriv65.com/kit/)，需要 Chrome 等支持 WebGPU 的浏览器。
 
 ## 体验引擎
 
